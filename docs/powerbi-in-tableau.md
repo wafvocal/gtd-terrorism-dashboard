@@ -14,7 +14,7 @@ Several Power BI report features have no button of the same name in Tableau. Thi
 | Constant line | A labelled horizontal line at a set value | **Reference line.** The deaths-per-year chart has a dashed line at the 2000 to 2011 average, labelled with its value. The value is a calculation (`{ FIXED : SUM(IF [iyear] <= 2011 ...) } / 12`), so it follows the region filter. |
 | Conditional titles (fx) | A visual title computed from the current filters | **Dynamic chart titles.** The deaths-per-year, map and scatter titles end with the selected region, read from the `Region pick` parameter. |
 | Small multiples | One chart repeated per category | **Mini charts in KPI tiles.** Each KPI tile on Where and How carries its own yearly chart for the current selection. |
-| Bookmarks | Save and restore a report state | **All chips** reset region and years in one click. Tableau Public viewers can also use the toolbar's Revert. Saving a custom view needs Tableau Server or Cloud, so it is not offered. |
+| Bookmarks | Save and restore a report state | **The All buttons** reset region and years in one click. Tableau Public viewers can also use the toolbar's Revert. Saving a custom view needs Tableau Server or Cloud, so it is not offered. |
 
 ## Not reproduced
 
