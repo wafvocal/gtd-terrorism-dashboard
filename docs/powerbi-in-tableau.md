@@ -14,6 +14,7 @@ Several Power BI report features have no button of the same name in Tableau. Thi
 | Constant line | A labelled horizontal line at a set value | **Reference band.** The deaths-per-year chart shades everything below the 2000 to 2011 average, and the note above it states the value. A line with a label crossed the bar labels. The value is a calculation (`{ FIXED : SUM(IF [iyear] <= 2011 ...) } / 12`), so it follows the region filter. |
 | Conditional titles (fx) | A visual title computed from the current filters | **Dynamic chart titles.** The deaths-per-year, map and scatter titles end with the selected region, read from the `Region pick` parameter. |
 | Interactive legend | Click a legend entry to filter | **Legend as a control.** The Overview share chart's legend is its own sheet; clicking an entry sets the region for every page. |
+| Analytics pane trend line | A fitted line with its equation in the tooltip | **Fitted lines on a second axis.** Tableau's own trend line extended past its segment, so the fit is computed as data (closed-form least squares in an LOD calculation) and drawn on a folded, synchronized axis. |
 | Small multiples | One chart repeated per category | **Mini charts in KPI tiles.** Each KPI tile on Where and How carries its own yearly chart for the current selection. |
 | Bookmarks | Save and restore a report state | **The All buttons** reset region and years in one click. Tableau Public viewers can also use the toolbar's Revert. Saving a custom view needs Tableau Server or Cloud, so it is not offered. |
 
