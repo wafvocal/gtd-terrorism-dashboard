@@ -180,62 +180,9 @@ for k_, pv in list(PREVK.items()) + [("kdpa", None)]:
     calc(f"{k_}_nt", f"{k_} note", "string", "measure",
          f"IF COUNT([iyear]) > 0 AND {YP} = 0 THEN {q('2000 to 2020')} ELSEIF COUNT([iyear]) > 0 AND {YP} = 2000 THEN {q('first year in the data')} END", needs=["iyear"])
 
-PEAKYR = f"{{ FIXED : MAX(IF {{ FIXED [iyear] : SUM([nkill]) }} = {YEARMAX} THEN [iyear] END) }}"
-YMIN, YMAXX = "{ FIXED : MIN([iyear]) }", "{ FIXED : MAX([iyear]) }"
-
-
-def ols_slope(a, b, cond, ysum_xy, ysum_y):
-    """Slope of y on year over the years a..b (aggregate expressions), from row sums: n*Sxy - Sx*Sy over n*Sxx - Sx^2."""
-    n = f"(MIN({b}) - MIN({a}) + 1)"
-    sx = f"({n} * (MIN({a}) + MIN({b})) / 2)"
-    sxx = f"((MIN({b}) * (MIN({b}) + 1) * (2 * MIN({b}) + 1) - (MIN({a}) - 1) * MIN({a}) * (2 * MIN({a}) - 1)) / 6)"
-    return (f"(({n} * SUM(IF {cond} THEN {ysum_xy} END) - {sx} * SUM(IF {cond} THEN {ysum_y} END)) / ({n} * {sxx} - {sx} * {sx}))")
-
-
-def signed(e, dec=0, unit=""):
-    v = f"({e})"
-    num = fmt_int(f"ABS({v})") if dec == 0 else f"STR(ROUND(ABS({v}), {dec}))"
-    return f"(IF {v} >= 0 THEN {q('+')} ELSE {q('\u2212')} END) + {num}"
-
-
-def ols_fit(a, b, cond, yxy, yy):
-    """Fitted value at [iyear] for the segment a..b (row-level LOD expressions); NULL outside the segment."""
-    n = f"(({b}) - ({a}) + 1)"
-    sx = f"({n} * (({a}) + ({b})) / 2)"
-    sxx = f"((({b}) * (({b}) + 1) * (2 * ({b}) + 1) - (({a}) - 1) * ({a}) * (2 * ({a}) - 1)) / 6)"
-    sxy, sy = f"{{ FIXED : SUM(IF {cond} THEN {yxy} END) }}", f"{{ FIXED : SUM(IF {cond} THEN {yy} END) }}"
-    slope = f"(({n} * {sxy} - {sx} * {sy}) / ({n} * {sxx} - {sx} * {sx}))"
-    return f"(IF {cond} THEN {sy} / {n} + {slope} * ([iyear] - {sx} / {n}) END)"
-
-
 calc("barc", "Bar colour", "string", "dimension",
-     f"IF {YP} != 0 AND [iyear] = {YP} THEN {q('Picked')} "
-     f"ELSEIF {YP} = 0 AND {{ FIXED [iyear] : SUM([nkill]) }} = {YEARMAX} THEN {q('Peak')} "
-     f"ELSEIF [iyear] <= {PEAKYR} THEN {q('Rising')} ELSE {q('Falling')} END", needs=["iyear"])
-USH = f"({{ FIXED [iyear] : SUM(IF [gname] = {q('Unknown')} THEN [nkill] ELSE 0 END) / SUM([nkill]) }} * 100)"
-UPK = f"{{ FIXED : MAX(IF {USH} = {{ FIXED : MAX({USH}) }} THEN [iyear] END) }}"
-UW = "{ FIXED [iyear] : COUNT([iyear]) }"
-calc("uper", "Unattributed trend side", "string", "dimension",
-     f"IF [iyear] <= {UPK} THEN {q('Rising')} ELSE {q('Falling')} END", needs=["iyear", "nkill", "gname"])
-calc("unote", "Unattributed trend note", "string", "measure",
-     f"{q('Fit: ')} + {signed(ols_slope(YMIN, UPK, '[iyear] <= ' + UPK, '[iyear] * ' + USH + ' / ' + UW, USH + ' / ' + UW), 1)} + "
-     f"{q(' points a year to ')} + STR(MIN({UPK})) + {q(', ')} + "
-     f"{signed(ols_slope(UPK + ' + 1', YMAXX, '[iyear] > ' + UPK, '[iyear] * ' + USH + ' / ' + UW, USH + ' / ' + UW), 1)} + {q(' after (lines).')}",
-     needs=["iyear", "nkill", "gname"])
-calc("blab", "Bar label", "real", "measure",
-     f"IF ATTR({cref('barc')}) = {q('Peak')} OR ATTR({cref('barc')}) = {q('Picked')} OR MIN([iyear]) = MIN({YMAXX}) THEN SUM([nkill]) END",
-     "n#,##0", needs=["iyear", "nkill"], uses=["barc"])
-calc("fitc", "Fit line colour", "string", "dimension", q("Fit"), needs=["iyear"])
-calc("datac", "Data colour", "string", "dimension", q("Data"), needs=["iyear"])
-calc("dside", "Side of the deaths peak", "string", "dimension",
-     f"IF [iyear] < {PEAKYR} THEN {q('Before')} ELSEIF [iyear] > {PEAKYR} THEN {q('After')} ELSE {q('Peak')} END", needs=["iyear", "nkill"])
-calc("dfit", "Fitted deaths", "real", "measure",
-     "MIN(IFNULL(" + ols_fit(YMIN, PEAKYR + " - 1", "[iyear] < " + PEAKYR, "[iyear] * [nkill]", "[nkill]") + ", "
-     + ols_fit(PEAKYR + " + 1", YMAXX, "[iyear] > " + PEAKYR, "[iyear] * [nkill]", "[nkill]") + "))", "n#,##0", needs=["iyear", "nkill"])
-calc("ufit", "Fitted unattributed share", "real", "measure",
-     "MIN(IFNULL(" + ols_fit(YMIN, UPK, "[iyear] <= " + UPK, f"[iyear] * {USH} / {UW}", f"{USH} / {UW}") + ", "
-     + ols_fit(UPK + " + 1", YMAXX, "[iyear] > " + UPK, f"[iyear] * {USH} / {UW}", f"{USH} / {UW}") + ")) / 100", "p0%",
-     needs=["iyear", "nkill", "gname"])
+     f"IF {YP} = 0 THEN (IF {{ FIXED [iyear] : SUM([nkill]) }} = {YEARMAX} THEN {q('Peak')} ELSE {q('Other')} END) "
+     f"ELSEIF [iyear] = {YP} THEN {q('Picked')} ELSE {q('Other')} END", needs=["iyear"])
 calc("arrow", "Picked marker", "string", "dimension", f"IF [iyear] = {YP} THEN {q(DOWN)} ELSE {q('')} END", needs=["iyear"])
 calc("allr", "All regions value", "string", "dimension", ALLR, needs=["iyear"])
 calc("allsel", "All regions shown", "boolean", "dimension", f"{PR['Region pick']} = {ALLR}", needs=["iyear"])
@@ -267,10 +214,8 @@ calc("chg_up", "Change up", "string", "measure",
 calc("chg_dn", "Change down", "string", "measure",
      f"IF {cref('d20')} < {cref('d16')} THEN {q('\u25bc ')} + STR(INT(ROUND((1 - {cref('d20')} / {cref('d16')}) * 100))) + {q('%')} END", uses=["d16", "d20"])
 calc("ynote", "Year note", "string", "measure",
-     f"IF {YP} = 0 THEN {q('Peak: ')} + STR(MAX(IF {{ FIXED [iyear] : SUM([nkill]) }} = {YEARMAX} THEN [iyear] END)) + {q(', ')} + "
-     f"{fmt_int(PEAKV)} + {q(' deaths, ')} + STR(ROUND({PEAKV} / ({AVG0011}), 1)) + {q('x the 2000 to 2011 average of ')} + {fmt_int(AVG0011)} + {q(' (shaded). Fit: ')} + "
-     f"{signed(ols_slope(YMIN, PEAKYR + ' - 1', '[iyear] < ' + PEAKYR, '[iyear] * [nkill]', '[nkill]'))} + {q(' a year before, ')} + "
-     f"{signed(ols_slope(PEAKYR + ' + 1', YMAXX, '[iyear] > ' + PEAKYR, '[iyear] * [nkill]', '[nkill]'))} + {q(' after (lines).')} "
+     f"IF {YP} = 0 THEN {q('Peak: ')} + STR(MAX(IF {{ FIXED [iyear] : SUM([nkill]) }} = {YEARMAX} THEN [iyear] END)) + {q(', with ')} + "
+     f"{fmt_int(PEAKV)} + {q(' deaths, ')} + STR(ROUND({PEAKV} / ({AVG0011}), 1)) + {q(' times the 2000 to 2011 average of ')} + {fmt_int(AVG0011)} + {q(' (shaded band).')} "
      f"ELSE STR({YP}) + {q(': ')} + {fmt_int(CUR)} + {q(' deaths, ')} + "
      f"(IF {YP} = 2000 THEN {q('the first year in this data')} ELSE "
      f"(IF {CUR} >= {PREV} THEN {q('up ')} ELSE {q('down ')} END) + STR(INT(ROUND(ABS({CUR} / {PREV} - 1) * 100))) + {q('% on ')} + STR({YP} - 1) END) "
@@ -482,8 +427,7 @@ def label(ref, color=MUTED, size=8):
 BOOL = [("true", ACCENT), ("false", GREY)]
 REG = [(q("Middle East &amp; North Africa"), PALE), (q("Sub-Saharan Africa"), ACCENT), (q("South Asia"), HIGH), (q("Other regions"), GREY)]
 WPN = [(q("Explosives"), ACCENT), (q("Firearms"), HIGH), (q("Unknown"), GREY), (q("Other"), MID)]
-BARC = [(q("Peak"), ACCENT), (q("Picked"), ACCENT), (q("Other"), GREY), (q("Rising"), GREY), (q("Falling"), GREY)]
-BARC_FIT = [(q("Peak"), PALE), (q("Picked"), PALE), (q("Other"), PALE), (q("Rising"), PALE), (q("Falling"), PALE)]
+BARC = [(q("Peak"), ACCENT), (q("Picked"), ACCENT), (q("Other"), GREY)]
 YRS = [("true", PALE), ("false", DIM)]
 
 
@@ -494,9 +438,6 @@ def ds_palette():
             + enc("rgroup", REG) + enc("wgroup", WPN) + enc("pickc", REG + [(q("Not selected"), DIM)])
             + enc("barc", BARC) + enc("inyears", YRS)
             + "".join(enc(k_, [("true", ACCENT), ("false", "#262624")]) for k_ in ("allsel", "allysel", "pickstate", "ranksel", "ovsel"))
-            + enc("uper", [(q("Rising"), PALE), (q("Falling"), PALE)])
-            + enc("fitc", [(q("Fit"), PALE)]) + enc("datac", [(q("Data"), GREY)])
-            + enc("dside", [(q("Before"), PALE), (q("After"), PALE), (q("Peak"), PALE)])
 
             + "<encoding attr='color' field='[:Measure Names]' type='palette'>"
             + "".join(f"<map to='{col}'><bucket>&quot;{R(c)}&quot;</bucket></map>" for c, col in (("unka100", MUTED), ("unkw100", PALE), ("unkat100", HIGH))) + "</encoding>"
@@ -576,30 +517,20 @@ def kpi(name, ref, label_parts, fmt, calcs=(), cols=(), insts=(), view_extra="",
 
 
 # ===================== Overview =====================
-TRENDLINE = ("<trendline enable-confidence-bands='false' enable-instant-analytics='false' enable-tooltips='true' enabled='true' "
-             "exclude-color='false' exclude-intercept='false' fit='linear' />")
-TREND_STYLE = (f"<style-rule element='trendline'><format attr='stroke-color' value='{PALE}' /><format attr='stroke-size' value='2' />"
-               "<format attr='line-pattern-only' value='dashed' /></style-rule>")
 sheets["Deaths by Year"] = worksheet(
     "Deaths by Year",
-    deps(["iyear", "nkill"], ["yearq", "sumk"], ["barc", "arrow", "ystr", "inregion", "avg0011", "dfit", "dside", "blab"]) + REGION,
-    hide_axis((K, "rows"), (R("dfit"), "rows")) + colormap(R("barc"), BARC)
-    + "<style-rule element='table'><format attr='show-null-value-warning' value='false' /></style-rule>"
-    + colormap(R("dside"), [(q("Before"), PALE), (q("After"), PALE), (q("Peak"), PALE)])
-    + f"<style-rule element='axis'><encoding attr='space' class='0' field='{R('dfit')}' field-type='quantitative' fold='true' synchronized='true' scope='rows' type='space' /></style-rule>"
-    + f"<style-rule element='axis'>{year_axis(YQ, 2)}</style-rule>"
+    deps(["iyear", "nkill"], ["year", "sumk"], ["barc", "arrow", "ystr", "inregion", "avg0011"]) + REGION,
+    hide_axis((K, "rows")) + colormap(R("barc"), BARC)
+    + f"<style-rule element='label'><format attr='color' field='{Y}' value='{MUTED}' /><format attr='font-size' field='{Y}' value='9' /></style-rule>"
     + f"<style-rule element='refline'><format attr='fill-below' id='refline0' value='#2a2a28' /><format attr='line-visibility' value='off' /></style-rule>",
-    pane("Bar", f"<color column='{R('barc')}' /><text column='{R('arrow')}' /><text column='{R('blab')}' /><lod column='{R('ystr')}' /><lod column='{R('avg0011')}' />",
+    pane("Bar", f"<color column='{R('barc')}' /><text column='{R('arrow')}' /><text column='{K}' /><lod column='{R('ystr')}' /><lod column='{R('avg0011')}' />",
          f"<reference-line axis-column='{K}' enable-instant-analytics='false' formula='average' id='refline0' "
          f"fill-below='true' label-type='none' scope='per-table' value-column='{R('avg0011')}' z-order='0' />"
-         + tooltip([tt_field(YQ)], [tt_field(K), tt_run(" deaths", muted=True)], HINT_ROW("Click to show this year in the totals"))
+         + tooltip([tt_field(Y)], [tt_field(K), tt_run(" deaths", muted=True)], HINT_ROW("Click to show this year in the totals"))
          + label_runs(f"<run fontcolor='{ACCENT}' fontname='{FONT_B}' fontsize='11'><![CDATA[<{R('arrow')}>]]></run>{NL}"
-                      f"<run fontcolor='{MUTED}' fontsize='8'><![CDATA[<{R('blab')}>]]></run>"),
-         size="1.5", labels=True, cull=False, pid=1, fmt="").replace("<pane id='1'", f"<pane id='1' y-axis-name='{K}'")
-    + pane("Line", f"<color column='{R('dside')}' />",
-           tooltip([tt_run("Straight-line fit", muted=True)], [tt_field(R("dfit")), tt_run(" deaths in ", muted=True), tt_field(YQ, False, True)]),
-           size="0.5", pid=2, color=PALE).replace("<pane id='2'", f"<pane id='2' y-axis-name='{R('dfit')}' y-index='1'"),
-    f"({K} + {R('dfit')})", YQ)
+                      f"<run fontcolor='{MUTED}' fontsize='8'><![CDATA[<{K}>]]></run>"),
+         size="0.78", labels=True, cull=False),
+    K, Y)
 
 sheets["Regional Share"] = worksheet(
     "Regional Share",
@@ -875,20 +806,14 @@ sheets["Group Heatmap"] = worksheet(
          labels=True, cull=False),
     GS, Y)
 
-UF = R("ufit")
 sheets["Unattributed Trend"] = worksheet(
     "Unattributed Trend",
-    deps(["iyear", "nkill", "gname"], ["yearq"], ["unk", "inscope", "uper", "ufit", "fitc", "datac"]) + SCOPE,
+    deps(["iyear", "nkill", "gname"], ["yearq"], ["unk", "inscope"]) + SCOPE,
     f"<style-rule element='axis'><format attr='title' field='{R('unk')}' scope='rows' value='' />"
-    f"<format attr='text-format' field='{R('unk')}' scope='rows' value='p0%' />{year_axis(YQ)}"
-    f"<encoding attr='space' class='0' field='{UF}' field-type='quantitative' fold='true' synchronized='true' scope='rows' type='space' /></style-rule>"
-    + hide_axis((UF, "rows")) + ROWGRID + colormap(R("fitc"), [(q("Fit"), PALE)]) + colormap(R("datac"), [(q("Data"), GREY)]) + "<style-rule element='table'><format attr='show-null-value-warning' value='false' /></style-rule>",
-    pane("Area", f"<color column='{R('datac')}' />", tooltip([tt_field(YQ, True)], [tt_field(R("unk")), tt_run(" of deaths had no known perpetrator", muted=True)]),
-         color=GREY, pid=1).replace("<pane id='1'", f"<pane id='1' y-axis-name='{R('unk')}'")
-    + pane("Line", f"<color column='{R('fitc')}' /><lod column='{R('uper')}' />",
-           tooltip([tt_run("Straight-line fit", muted=True)], [tt_field(UF), tt_run(" in ", muted=True), tt_field(YQ, False, True)]),
-           size="0.5", pid=2, color=PALE).replace("<pane id='2'", f"<pane id='2' y-axis-name='{UF}' y-index='1'"),
-    f"({R('unk')} + {UF})", YQ)
+    f"<format attr='text-format' field='{R('unk')}' scope='rows' value='p0%' />{year_axis(YQ)}</style-rule>" + ROWGRID,
+    pane("Area", "", tooltip([tt_field(YQ, True)], [tt_field(R("unk")), tt_run(" of deaths had no known perpetrator", muted=True)]), color=GREY),
+    R("unk"), YQ)
+
 HALF = R("half")
 sheets["Group Lethality"] = worksheet(
     "Group Lethality",
@@ -911,7 +836,6 @@ sheets["Profile Trend"] = worksheet(
     "Profile Trend", deps(["iyear", "nkill", "gname"], ["yearq", "sumk"], ["inscope"]) + SCOPE,
     hide_axis((K, "rows"), (YQ, "cols")) + f"<style-rule element='axis'>{year_axis(YQ, 5)}</style-rule>",
     pane("Area", "", tooltip([tt_field(YQ, True)], [tt_field(K), tt_run(" deaths", muted=True)]), color=ACCENT), K, YQ)
-text_sheet("Unattributed Note", R("unote"), SCOPE, ["unote", "inscope"], size=9, color=MUTED, bg=CARD)
 text_sheet("Who Headline", R("hl_who"), SCOPE + topn(GN, "none:gname:nk", 1, NAMED), ["hl_who", "inscope"], ["gname"], ["gname"])
 GP = [R("gsel"), K, CNTREF, DPA, R("yrs")]
 sheets["Group Profile"] = worksheet(
@@ -966,7 +890,7 @@ def zone(x, y, w, h, inner):
     return f"<zone floating='true' h='{U(h, 'y')}' id='{_zid[0]}' w='{U(w, 'x')}' x='{U(x, 'x')}' y='{U(y, 'y')}' {inner}"
 
 
-NO_SELECT = ("Unattributed Note", "KPI ", "Group Profile", "Where Headline", "How Headline", "Who Headline", "Year Note", "Peak Note", "Year Range")
+NO_SELECT = ("KPI ", "Group Profile", "Where Headline", "How Headline", "Who Headline", "Year Note", "Peak Note", "Year Range")
 
 
 def sheet_zone(name, x, y, w, h):
@@ -1090,7 +1014,7 @@ def track(z, x, y, w, h):
 def control_bar(z):
     """Filter toolbar: same place and size on Where, How and Who. Each control is one segmented track:
     inactive options blend into the track and only the active option is filled red."""
-    h, sh, sw = 56, 24, 112
+    h, sh, sw = 56, 24, 124
     sy = Y_BAR + (h - sh) // 2
     z.append(outline(X0, Y_BAR, CW, h, TB_BG, "#3a3936"))
     z.append(text(X0 + P, sy + 4, 56, 16, run_("REGION", ACCENT, 8, FONT_X), bg=TB_BG))
@@ -1171,9 +1095,10 @@ FY = BY + BH + G
 for i, (pg, big, body, cta) in enumerate(cards):
     x = X0 + i * (CWD + G)
     ix, iy, iw, ih = card(z, x, FY, CWD, Y_END - FY)
-    z.append(text(ix, iy, iw, 58, run_(pg.upper(), ACCENT, 9, FONT_X) + NL + run_(big, INK, 26, FONT_X), bg=CARD))
-    z.append(text(ix, iy + 62, iw, ih - 62 - 40, run_(body, MUTED, 10, FONT), bg=CARD))
-    z.append(text_button(ix, iy + ih - 30, 188, 30, pg, cta + "  \u2192", ACCENT, CARD, size=10, border=ACCENT))
+    oy = iy + max(0, (ih - 142) // 2)          # centre the block: kicker and number, body, button
+    z.append(text(ix, oy, iw, 58, run_(pg.upper(), ACCENT, 9, FONT_X) + NL + run_(big, INK, 26, FONT_X), bg=CARD))
+    z.append(text(ix, oy + 62, iw, 36, run_(body, MUTED, 10, FONT), bg=CARD))
+    z.append(text_button(ix, oy + 112, 188, 30, pg, cta + "  \u2192", ACCENT, CARD, size=10, border=ACCENT))
 z += footer(SRC_NOTE)
 dash_zones["Overview"] = z
 dash_sheets["Overview"] = ["KPI Deaths", "KPI Attacks", "KPI Wounded", "KPI Per Attack", "Year Note", "Deaths by Year",
@@ -1250,14 +1175,13 @@ ix, iy, iw, ih = card(z, X0, BY2, HW2, Y_END - BY2, "No known perpetrator", "sha
 half = (iw - G) // 2
 z.append(sheet_zone("KPI Unattributed Deaths", ix, iy - 6, half, 60))
 z.append(sheet_zone("KPI Unattributed Attacks", ix + half + G, iy - 6, half, 60))
-z.append(sheet_zone("Unattributed Note", ix, iy + 56, iw, 20))
-z.append(sheet_zone("Unattributed Trend", ix, iy + 80, iw, ih - 80))
+z.append(sheet_zone("Unattributed Trend", ix, iy + 62, iw, ih - 62))
 ix, iy, iw, ih = card(z, X0 + HW2 + G, BY2, HW2, Y_END - BY2, "Deaths per attack", "same eight groups; red = four deadliest overall")
 z.append(sheet_zone("Group Lethality", ix, iy, iw, ih))
 z += footer(SRC_NOTE)
 dash_zones["Who"] = z
 dash_sheets["Who"] = ["Who Headline", "Region Picker", "Year Brush", "Year Range", "Region Reset", "Year Reset", "Group Profile", "Group Heatmap", "Profile Trend", "KPI Unattributed Deaths",
-                      "KPI Unattributed Attacks", "Unattributed Trend", "Unattributed Note", "Group Lethality"]
+                      "KPI Unattributed Attacks", "Unattributed Trend", "Group Lethality"]
 
 
 # --- Notes ---
@@ -1275,7 +1199,7 @@ z.append(text(X0, Y_DEK, CW - C3 - G, 22, run_("What it covers, where the data c
 C3 = (CW - 2 * G) // 3
 # version card in the header's empty right side
 ix, iy, iw, ih = card(z, X0 + 2 * (C3 + G), Y_TITLE, C3, Y_BAR - G - Y_TITLE)
-z.append(text(ix, iy - 4, iw, ih + 8, run_("VERSION 11, DECEMBER 2026", ACCENT, 8, FONT_X) + NL
+z.append(text(ix, iy + 2, iw, 46, run_("VERSION 12, DECEMBER 2026", ACCENT, 8, FONT_X) + NL
               + run_("Individual project by Welch Allyn Vocal", INK, 10, FONT_B) + NL
               + run_("github.com/wafvocal/gtd-terrorism-dashboard", MUTED, 9, FONT), bg=CARD))
 R1H = 196
@@ -1327,7 +1251,7 @@ for j, (n_, l_, sh_, pg_, tip_) in enumerate(glance):
     z.append(peek_button(gx, gy + 26, GW, GH - 26, pg_, tip_))
 R3 = R2 + R2H + G
 for i, (h_, ls) in enumerate([
-        ("Method", ["Events before 2000 are left out. Missing death and wounded counts are counted as 0, so totals are lower bounds. The light trend lines are straight-line fits on each side of a peak: they describe, they do not forecast.",
+        ("Method", ["Events before 2000 are left out. Missing death and wounded counts are counted as 0, so totals are lower bounds.",
                     "Every number in a title, note or card was recomputed in Python before it went on a page.",
                     "Region groups keep the three regions with the most deaths and combine the other nine."]),
         ("Caveats", ["17.2% of events are coded as doubtful terrorism and stay in. Deaths include perpetrators.",
@@ -1336,7 +1260,8 @@ for i, (h_, ls) in enumerate([
     ix, iy, iw, ih = card(z, X0 + i * (C3 + G), R3, C3, Y_END - R3)
     z.append(text(ix, iy, iw, ih, para(h_, ls, 9), bg=CARD))
 ix, iy, iw, ih = card(z, X0 + 2 * (C3 + G), R3, C3, Y_END - R3, "How complete is the data?", "% of events coded unknown")
-z.append(text(ix, iy - 4, iw, 16, run_("\u25a0 perpetrator  ", MUTED, 8, FONT) + run_("\u25a0 weapon  ", PALE, 8, FONT) + run_("\u25a0 attack type", HIGH, 8, FONT), bg=CARD))
+z.append(text(ix, iy - 4, iw, 16, run_("\u2501 ", MUTED, 9) + run_("perpetrator      ", MUTED, 8, FONT) + run_("\u2501 ", PALE, 9) + run_("weapon      ", MUTED, 8, FONT)
+              + run_("\u2501 ", HIGH, 9) + run_("attack type", MUTED, 8, FONT), bg=CARD))
 iy, ih = iy + 16, ih - 16
 z.append(sheet_zone("Data Completeness", ix, iy, iw, ih))
 z += footer("Data: National Consortium for the Study of Terrorism and Responses to Terrorism (START), Global Terrorism Database, June 2022 release.")
@@ -1406,7 +1331,7 @@ def goto_action(aid, caption, dashb, source, target):
             f"<command command='tabdoc:goto-sheet'><param name='target' value='{target}' /></command></action>")
 
 
-pacts = [param_action("o_year", "Overview: pick a year", "Overview", "Deaths by Year", YQ, "Year pick", "max", "i:0"),
+pacts = [param_action("o_year", "Overview: pick a year", "Overview", "Deaths by Year", Y, "Year pick", "max", "i:0"),
          param_action("o_ylab", "Overview: year label", "Overview", "Deaths by Year", R("ystr"), "Year shown", "attr", "s:LROOT:2000 to 2020"),
          param_action("o_reg", "Overview: region from the share chart", "Overview", "Regional Share", R("rgroup"), "Region pick", "attr", None),
          param_action("o_leg", "Overview: region from the legend", "Overview", "Region Legend", R("rgroup"), "Region pick", "attr", None),
