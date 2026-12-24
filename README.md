@@ -43,7 +43,12 @@ Every number here is asserted in [`notebooks/gtd_processing_and_eda.ipynb`](note
 - **Cross-filtering.** Clicking a country, attack type, weapon, target or group filters the other charts or the totals on that page.
 - **Dynamic text.** Each page's headline is computed from the selection, for example "In this selection, Nigeria had the most deaths: 7,775, or 58.3% of the total" for Sub-Saharan Africa in 2014.
 - **Dynamic markers.** A pointer marks the deadliest country on the map, ▲ marks each group's deadliest year, and a ▼ marks the picked year on Overview.
+- **Peek charts.** Each Overview total and each Data at a glance item has a mini chart. A click opens the page with the full chart, and the hover text says which one.
+- **Rank by.** On Where and How, a switch ranks countries and targets by deaths, attacks or wounded.
+- **Trend tooltips.** Hovering a country or a group shows its own deaths per year.
 - **Navigation.** A floating icon rail switches pages, and its download icon saves the current page as a PDF.
+
+Several of these reproduce Power BI features (tooltip pages, drillthrough, field parameters, sync slicers); [`docs/powerbi-in-tableau.md`](docs/powerbi-in-tableau.md) maps each one.
 
 How the parameters, context filter and actions fit together is in [`docs/data-model.md`](docs/data-model.md).
 
