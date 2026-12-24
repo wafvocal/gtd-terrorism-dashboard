@@ -186,6 +186,7 @@ calc("barc", "Bar colour", "string", "dimension",
 calc("arrow", "Picked marker", "string", "dimension", f"IF [iyear] = {YP} THEN {q(DOWN)} ELSE {q('')} END", needs=["iyear"])
 calc("allr", "All regions value", "string", "dimension", ALLR, needs=["iyear"])
 calc("allsel", "All regions shown", "boolean", "dimension", f"{PR['Region pick']} = {ALLR}", needs=["iyear"])
+calc("ovsel", "A region is focused", "boolean", "dimension", f"{PR['Region pick']} != {ALLR}", needs=["iyear"])
 calc("ymin", "First year in data", "integer", "measure", "MIN([iyear])", needs=["iyear"])
 calc("ymax", "Last year in data", "integer", "measure", "MAX([iyear])", needs=["iyear"])
 calc("ally", "All years value", "string", "dimension", q("All years"), needs=["iyear"])
@@ -436,7 +437,7 @@ def ds_palette():
     return ("<style><style-rule element='mark'>" + enc("civ", BOOL) + enc("bomb", BOOL) + enc("top4", BOOL)
             + enc("rgroup", REG) + enc("wgroup", WPN) + enc("pickc", REG + [(q("Not selected"), DIM)])
             + enc("barc", BARC) + enc("inyears", YRS)
-            + "".join(enc(k_, [("true", ACCENT), ("false", "#2c2c2a")]) for k_ in ("allsel", "allysel", "pickstate", "ranksel"))
+            + "".join(enc(k_, [("true", ACCENT), ("false", "#262624")]) for k_ in ("allsel", "allysel", "pickstate", "ranksel", "ovsel"))
 
             + "<encoding attr='color' field='[:Measure Names]' type='palette'>"
             + "".join(f"<map to='{col}'><bucket>&quot;{R(c)}&quot;</bucket></map>" for c, col in (("unka100", MUTED), ("unkw100", PALE), ("unkat100", HIGH))) + "</encoding>"
@@ -618,7 +619,8 @@ for nm_, dim_ in (("Country Trend", "country"), ("Group Trend", "gname")):
 VIT = lambda sheet: (f"<run>Æ&#10;&lt;Sheet name=&quot;{sheet}&quot; maxwidth=&quot;320&quot; maxheight=&quot;160&quot; "
                      f"filter=&quot;&lt;All Fields&gt;&quot;&gt;</run>")
 
-PILL_ON, PILL_OFF = ACCENT, "#2c2c2a"
+PILL_ON, PILL_OFF = ACCENT, "#262624"
+TRACK = PILL_OFF        # segmented control: inactive options blend into one track
 
 
 def hide_header(field, scope="cols"):
@@ -632,9 +634,9 @@ def pill_sheet(name, dim_key, sel_calc, calcs, lod, tip, view_extra="", bg=TB_BG
     co = R(callout) if callout else None
     p = pane("Bar", f"<color column='{R(sel_calc)}' /><text column='{dim}' />" + (f"<text column='{co}' />" if co else "")
              + "".join(f"<{'tooltip' if ':qk]' in x else 'lod'} column='{x}' />" for x in lod),
-             tip + label_runs(f"<run fontcolor='{INK}' fontname='{FONT_B}' fontsize='9'><![CDATA[<{dim}>]]></run>"
+             tip + label_runs(f"<run fontcolor='{INK}' fontname='{FONT}' fontsize='9'><![CDATA[<{dim}>]]></run>"
                               + (f"{NL}<run fontcolor='{PALE}' fontname='{FONT}' fontsize='8'><![CDATA[<{co}>]]></run>" if co else "")),
-             size="1.9", labels=True, cull=False,
+             size="1.75", labels=True, cull=False,
              fmt="<format attr='text-align' value='center' /><format attr='vertical-align' value='center' />")
     st = (colormap(R(sel_calc), [("true", PILL_ON), ("false", PILL_OFF)]) + hide_axis((ONE, "rows"))
           + f"<style-rule element='label'><format attr='color' field='{dim}' value='{bg}' /><format attr='font-size' field='{dim}' value='1' /></style-rule>"
@@ -648,7 +650,7 @@ REG_ORDER = ("Middle East", "South Asia", "Sub-Saharan Africa", "Other regions")
 pill_sheet("Region Picker", "rshort", "pickstate", ["rgroup", "rshort", "pickstate", "inyears"], [R("rgroup")],
            tooltip([tt_run("Show ", muted=True), tt_field(R("rgroup")), tt_run(" on Where, How and Who", muted=True)], HINT_ROW("Use All to show every region again")),
            view_extra=YEARS + f"<manual-sort column='{R('rshort')}' direction='ASC'><dictionary>" + "".join(f"<bucket>{q(v)}</bucket>" for v in REG_ORDER) + "</dictionary></manual-sort>",
-           callout="rcall")
+           bg=TRACK)
 
 
 def chip(name, label_calc, sel_calc, extra_calcs, tip, bg=TB_BG, callout=None, view_extra=""):
@@ -656,9 +658,9 @@ def chip(name, label_calc, sel_calc, extra_calcs, tip, bg=TB_BG, callout=None, v
                tooltip([tt_run(tip, muted=True)]), bg=bg, callout=callout, view_extra=view_extra)
 
 
-chip("Region Reset", "allr", "allsel", ["inyears"], "Show all regions", callout="rcall", view_extra=YEARS)
-chip("Overview Reset", "allr", "allsel", [], "Show all regions", bg=CARD)
-chip("Year Reset", "ally", "allysel", ["ymin", "ymax"], "Show all years, 2000 to 2020", callout="yshown")
+chip("Region Reset", "allr", "allsel", [], "Show all regions", bg=TRACK)
+chip("Overview Reset", "allr", "ovsel", [], "Show all regions again", bg=TRACK)
+chip("Year Reset", "ally", "allysel", ["ymin", "ymax"], "Show all years, 2000 to 2020", bg=TRACK)
 
 RANK_VALUES = ("Deaths", "Attacks", "Wounded")
 pill_sheet("Rank By", "rankopt", "ranksel", ["rankopt", "ranksel"], [],
@@ -666,7 +668,7 @@ pill_sheet("Rank By", "rankopt", "ranksel", ["rankopt", "ranksel"], [],
            view_extra=(f"<filter class='categorical' column='{R('rankopt')}'><groupfilter function='union' user:ui-domain='database' user:ui-enumeration='inclusive' user:ui-marker='enumerate'>"
                        + "".join(f"<groupfilter function='member' level='[none:{cid('rankopt')}:nk]' member='{q(v)}' />" for v in RANK_VALUES) + "</groupfilter></filter>"
                        + f"<manual-sort column='{R('rankopt')}' direction='ASC'><dictionary>" + "".join(f"<bucket>{q(v)}</bucket>" for v in RANK_VALUES) + "</dictionary></manual-sort>"),
-           bg=CARD)
+           bg=TRACK)
 
 sheets["Year Brush"] = worksheet(
     "Year Brush",
@@ -1004,21 +1006,30 @@ def outline(x, y, w, h, bg, border):
                 f"<format attr='border-width' value='1' /><format attr='background-color' value='{bg}' /><format attr='margin' value='0' /></zone-style></zone>")
 
 
+def track(z, x, y, w, h):
+    """Background of a segmented control, 2px larger than the sheets on it."""
+    z.append(box(x - 2, y - 2, w + 4, h + 4, TRACK))
+
+
 def control_bar(z):
-    """Filter toolbar: same place and size on Where, How and Who. Outlined on the page colour so it is not mistaken for a card.
-    Each option is a card with its name and a data callout (deaths, or years shown), like Power BI's button slicer."""
-    h, by, bh, bw, gp = 56, Y_BAR + 6, 44, 104, 6
+    """Filter toolbar: same place and size on Where, How and Who. Each control is one segmented track:
+    inactive options blend into the track and only the active option is filled red."""
+    h, sh, sw = 56, 24, 112
+    sy = Y_BAR + (h - sh) // 2
     z.append(outline(X0, Y_BAR, CW, h, TB_BG, "#3a3936"))
-    z.append(text(X0 + P, Y_BAR + 20, 60, 16, run_("REGION", ACCENT, 8, FONT_X), bg=TB_BG))
+    z.append(text(X0 + P, sy + 4, 56, 16, run_("REGION", ACCENT, 8, FONT_X), bg=TB_BG))
     x = X0 + P + 64
-    z.append(sheet_zone("Region Reset", x, by, bw, bh))
-    z.append(sheet_zone("Region Picker", x + bw + gp, by, 4 * (bw + gp), bh))
-    xd = x + bw + gp + 4 * (bw + gp) + 10
-    z.append(box(xd, Y_BAR + 12, 1, h - 24, RULE))
-    z.append(text(xd + 16, Y_BAR + 20, 50, 16, run_("YEARS", ACCENT, 8, FONT_X), bg=TB_BG))
-    z.append(sheet_zone("Year Reset", xd + 16 + 54, by, bw, bh))
-    bx = xd + 16 + 54 + bw + 14
-    z.append(sheet_zone("Year Brush", bx, Y_BAR + 6, X1 - P - bx, h - 12))
+    track(z, x, sy, 5 * sw, sh)
+    z.append(sheet_zone("Region Reset", x, sy, sw, sh))
+    z.append(sheet_zone("Region Picker", x + sw, sy, 4 * sw, sh))
+    xd = x + 5 * sw + 22
+    z.append(box(xd, Y_BAR + 14, 1, h - 28, RULE))
+    z.append(text(xd + 20, sy + 4, 44, 16, run_("YEARS", ACCENT, 8, FONT_X), bg=TB_BG))
+    z.append(sheet_zone("Year Range", xd + 68, sy, 84, sh))
+    track(z, xd + 160, sy, 84, sh)
+    z.append(sheet_zone("Year Reset", xd + 160, sy, 84, sh))
+    bx = xd + 160 + 84 + 18
+    z.append(sheet_zone("Year Brush", bx, Y_BAR + 8, X1 - P - bx, h - 16))
 
 
 def kpi_row(z, names, x, y, w, h=76, sparks=None, stack=False):
@@ -1068,13 +1079,12 @@ z.append(sheet_zone("Year Note", ix, iy - 2, iw, 22))
 z.append(sheet_zone("Deaths by Year", ix, iy + 28, iw, ih - 28))
 RX = X0 + HW + G
 ix, iy, iw, ih = card(z, RX, BY, X1 - RX, BH, "Share of deaths", live=True, title_w=X1 - RX - 2 * P - 92)
-z.append(sheet_zone("Overview Reset", ix + iw - 84, BY + 14, 84, 24))
-z.append(sheet_zone("Region Legend", ix, iy - 6, iw, 22))
-z.append(sheet_zone("Regional Share", ix, iy + 24, iw, ih - 24 - 70))
-z.append(text(ix, iy + ih - 62, iw, 62,
-              run_("Middle East and North Africa", PALE, 10) + run_(" fell from 56% of deaths in 2016 to 12% in 2020. ", MUTED, 10, FONT)
-              + run_("South Asia", HIGH, 10) + run_(" rose to 46.5% and ", MUTED, 10, FONT) + run_("Sub-Saharan Africa", ACCENT, 10)
-              + run_(" to 39.2%.", MUTED, 10, FONT), bg=CARD))
+track(z, ix + iw - 84, BY + 16, 84, 20)
+z.append(sheet_zone("Overview Reset", ix + iw - 84, BY + 16, 84, 20))
+z.append(sheet_zone("Region Legend", ix, iy - 4, iw, 24))
+z.append(sheet_zone("Regional Share", ix, iy + 22, iw, ih - 22 - 46))
+z.append(text(ix, iy + ih - 34, iw, 34,
+              run_("Middle East and North Africa", PALE, 10) + run_(" fell from 56% of deaths in 2016 to 12% in 2020.", MUTED, 10, FONT), bg=CARD))
 cards = [
     ("Where", "44%", "of deaths were in Iraq and Afghanistan. The ten deadliest countries account for 78.5%.", "Open the map"),
     ("How", "43%", "of deaths came from bombings. Hijackings and hostage sieges killed nearly 4x as many people per attack.", "Compare attack types"),
@@ -1107,14 +1117,15 @@ WHERE_SPARKS = [("Spark Where Deaths", None, ""), ("Spark Where Attacks", None, 
 kpi_row(z, ["KPI Where Deaths", "KPI Where Attacks", "KPI Where Countries"], RX, Y_BODY, RW, h=104, sparks=WHERE_SPARKS, stack=True)
 TY = Y_BODY + 104 + G
 ix, iy, iw, ih = card(z, RX, TY, RW, 300, "Top ten countries", title_w=RW - 2 * P - 224)
-z.append(sheet_zone("Rank By", ix + iw - 216, TY + 14, 216, 26))
+track(z, ix + iw - 216, TY + 16, 216, 20)
+z.append(sheet_zone("Rank By", ix + iw - 216, TY + 16, 216, 20))
 z.append(sheet_zone("Top Countries", ix, iy, iw, ih))
 SY = TY + 300 + G
 ix, iy, iw, ih = card(z, RX, SY, RW, Y_END - SY, "Middle East deaths fell 87% from 2016 to 2020")
 z.append(sheet_zone("Region Slope", ix, iy - 4, iw, ih + 4))
 z += footer(SRC_NOTE)
 dash_zones["Where"] = z
-dash_sheets["Where"] = ["Where Headline", "Region Picker", "Year Brush", "Region Reset", "Year Reset", "Deaths by Country", "KPI Where Deaths", "KPI Where Attacks",
+dash_sheets["Where"] = ["Where Headline", "Region Picker", "Year Brush", "Year Range", "Region Reset", "Year Reset", "Deaths by Country", "KPI Where Deaths", "KPI Where Attacks",
                         "KPI Where Countries", "Top Countries", "Region Slope", "Rank By"] + [x[0] for x in WHERE_SPARKS]
 
 # --- How ---
@@ -1140,7 +1151,7 @@ z.append(sheet_zone("Targets", ix, iy + 34, iw, ih - 34 - 48))
 z.append(text(ix, iy + ih - 40, iw, 40, run_("All regions, 2000 to 2020: the military drew 18% of attacks but 26% of deaths, the widest gap of any target.", MUTED, 9, FONT), bg=CARD))
 z += footer(SRC_NOTE)
 dash_zones["How"] = z
-dash_sheets["How"] = ["How Headline", "Region Picker", "Year Brush", "Region Reset", "Year Reset", "Attack Lethality", "KPI How Deaths", "KPI How Attacks",
+dash_sheets["How"] = ["How Headline", "Region Picker", "Year Brush", "Year Range", "Region Reset", "Year Reset", "Attack Lethality", "KPI How Deaths", "KPI How Attacks",
                       "KPI How Per Attack", "Weapon Mix", "Targets"] + [x[0] for x in HOW_SPARKS]
 
 # --- Who ---
@@ -1168,7 +1179,7 @@ ix, iy, iw, ih = card(z, X0 + HW2 + G, BY2, HW2, Y_END - BY2, "Deaths per attack
 z.append(sheet_zone("Group Lethality", ix, iy, iw, ih))
 z += footer(SRC_NOTE)
 dash_zones["Who"] = z
-dash_sheets["Who"] = ["Who Headline", "Region Picker", "Year Brush", "Region Reset", "Year Reset", "Group Profile", "Group Heatmap", "Profile Trend", "KPI Unattributed Deaths",
+dash_sheets["Who"] = ["Who Headline", "Region Picker", "Year Brush", "Year Range", "Region Reset", "Year Reset", "Group Profile", "Group Heatmap", "Profile Trend", "KPI Unattributed Deaths",
                       "KPI Unattributed Attacks", "Unattributed Trend", "Group Lethality"]
 
 
