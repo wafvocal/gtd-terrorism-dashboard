@@ -27,7 +27,7 @@ Every number here is asserted in [`notebooks/gtd_processing_and_eda.ipynb`](note
 |---|---|---|
 | Overview | When were attacks deadliest, and where did the toll move? | Deaths per year (the main chart), share of deaths by region, four totals, three finding cards |
 | Where | Which countries and regions? | Proportional-symbol map, top 10 countries, 2016 against 2020 slope chart, totals |
-| How | Which attack types, weapons and targets? | Frequency against lethality scatter (log scale), weapon mix, target treemap, totals |
+| How | Which attack types, weapons and targets? | Frequency against lethality scatter (log scale), weapon mix, target dot plot (share of attacks against share of deaths), totals |
 | Who | Which groups, and how much is unattributed? | Group profile, heatmap of group by year, unattributed share over time, deaths per attack |
 | Notes | How was it made, and what can't it tell you? | About, questions, how to use, data dictionary, data at a glance, method, caveats, version |
 
@@ -44,7 +44,7 @@ Every number here is asserted in [`notebooks/gtd_processing_and_eda.ipynb`](note
 - **Dynamic text.** Each page's headline is computed from the selection, for example "In this selection, Nigeria had the most deaths: 7,775, or 58.3% of the total" for Sub-Saharan Africa in 2014.
 - **Dynamic markers.** A pointer marks the deadliest country on the map, ▲ marks each group's deadliest year, and a ▼ marks the picked year on Overview.
 - **Peek charts.** Each Overview total and each Data at a glance item has a mini chart. A click opens the page with the full chart, and the hover text says which one.
-- **Rank by.** On Where and How, tabs rank countries and size the target treemap by deaths, attacks or wounded.
+- **Rank by.** On Where, tabs rank countries and size the map circles by deaths, attacks or wounded.
 - **Trend tooltips.** Hovering a country or a group shows its own deaths per year.
 - **Navigation.** A floating icon rail switches pages, and its download icon saves the current page as a PDF.
 
