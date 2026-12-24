@@ -1,0 +1,14 @@
+# GTD data may not be redistributed: keep every file that holds GTD rows out of git
+*.xlsx
+*.csv
+*.hyper
+*.twbx
+*.twbr
+data/*
+!data/README.md
+
+# build output and local tooling
+build/pkg/
+build/schemas/
+__pycache__/
+.ipynb_checkpoints/
