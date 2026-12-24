@@ -20,7 +20,8 @@ This notebook prepares the data behind the Tableau dashboard and checks every fi
 2. Profile data quality: missing values, cardinality, coded zeros and doubtful events.
 3. Clean: keep events from 2000 on, count missing deaths and wounded as 0, export for Tableau.
 4. Explore the patterns each dashboard page shows.
-5. Assert every number used in a title, card, callout or note.
+5. Fit the trend lines the dashboard draws, before and after each peak.
+6. Assert every number used in a title, card, callout or note.
 
 The raw file is not in this repository because the GTD terms of use do not allow redistribution. Request it from START (see `data/README.md`) and put it in `data/`, or point `GTD_XLSX` at it."""),
     code("""import os
@@ -99,7 +100,35 @@ g["deaths_per_attack"] = (g.deaths / g.attacks).round(2)
 g.sort_values("deaths", ascending=False).head(8)"""),
     code("""unk_year = (clean.assign(u=clean.nkill.where(clean.gname == "Unknown", 0)).groupby("iyear")[["u", "nkill"]].sum())
 (unk_year.u / unk_year.nkill * 100).round(1).rename("unattributed_deaths_pct")"""),
-    md("""## 5. Every figure the dashboard quotes
+    md("""## 5. Trend lines
+
+The dashboard draws two straight-line fits on each of two charts. Each fit covers one side of a peak, because one line through a rise and a fall describes neither: an ordinary least squares fit of deaths on year for 2012 to 2020 has R² = 0.02.
+
+- **Deaths per year (Overview).** One fit before the 2014 peak (2000 to 2013) and one after (2015 to 2020). The peak year is left out of both, as it is in the chart, where it has its own colour.
+- **Share of deaths with no known perpetrator (Who).** One fit up to its 2006 peak (2000 to 2006) and one after (2007 to 2020).
+
+These are descriptive. With 6 to 14 yearly points and autocorrelated years, the intervals are rough guides, and the fits say nothing about causes or about years after 2020."""),
+    code("""import statsmodels.api as sm
+
+def trend(series, start, end):
+    s = series.loc[start:end]
+    m = sm.OLS(s.values, sm.add_constant(s.index.values.astype(float))).fit()
+    lo, hi = m.conf_int()[1]
+    return pd.Series({"from": start, "to": end, "years": len(s), "slope_per_year": m.params[1],
+                      "ci_low": lo, "ci_high": hi, "r2": m.rsquared, "p": m.pvalues[1]})
+
+unk_pct = unk_year.u / unk_year.nkill * 100
+fits = pd.DataFrame({
+    "deaths, before the 2014 peak": trend(year.deaths, 2000, 2013),
+    "deaths, after the 2014 peak": trend(year.deaths, 2015, 2020),
+    "deaths, 2012 to 2020 (one line through the peak)": trend(year.deaths, 2012, 2020),
+    "unattributed share, to the 2006 peak (points)": trend(unk_pct, 2000, 2006),
+    "unattributed share, after 2006 (points)": trend(unk_pct, 2007, 2020),
+    "unattributed share, all years (points)": trend(unk_pct, 2000, 2020),
+}).T
+fits.round({"slope_per_year": 2, "ci_low": 2, "ci_high": 2, "r2": 2, "p": 4})"""),
+    md("""The fits on each side of a peak are significant at the 5% level and explain 57% to 86% of the yearly variation. The single lines through a peak explain almost nothing (R² 0.02 and 0.15), which is why the dashboard splits them."""),
+    md("""## 6. Every figure the dashboard quotes
 
 Each line below asserts one number used in a title, callout, card, headline or note. If the data or the cleaning changes, the cell fails and the text on the dashboard has to be updated."""),
     code("""d = year.deaths
@@ -161,6 +190,13 @@ checks.update({
     "hijackings / barricade incidents": ((int(attack.loc["Hijacking", "attacks"]), int(attack.loc["Hostage Taking (Barricade Incident)", "attacks"])), (414, 526)),
     "SSA: firearms deaths exceed explosives": (bool(ssa[ssa.weaptype1_txt == "Firearms"].nkill.sum() > ssa[ssa.weaptype1_txt == "Explosives"].nkill.sum()), True),
     "explosives + firearms share, %": (round(clean[clean.weaptype1_txt.isin(["Explosives", "Firearms"])].nkill.sum() / T * 100), 82),
+})
+
+checks.update({
+    "deaths trend before the 2014 peak, per year": (round(fits.loc["deaths, before the 2014 peak", "slope_per_year"]), 902),
+    "deaths trend after the 2014 peak, per year": (round(fits.loc["deaths, after the 2014 peak", "slope_per_year"]), -3_680),
+    "unattributed trend to 2006, points per year": (round(fits.loc["unattributed share, to the 2006 peak (points)", "slope_per_year"], 1), 7.2),
+    "unattributed trend after 2006, points per year": (round(fits.loc["unattributed share, after 2006 (points)", "slope_per_year"], 1), -3.8),
 })
 
 failed = {k: v for k, v in checks.items() if v[0] != v[1]}
