@@ -46,4 +46,4 @@ Overview, Where, How, Who and Notes, joined by text buttons. Overview kept the y
 
 ## v1, March 2026: course version
 
-The second-year data visualization course submission: one dashboard, a two-page paper and the processing notebook (`original/`, `paper/Dashboard Project.pdf`).
+The individual submission for a second-year data visualization course: one dashboard, a two-page paper and the processing notebook (`original/`, `paper/Dashboard Project.pdf`).

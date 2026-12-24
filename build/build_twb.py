@@ -955,7 +955,7 @@ z.append(text(ix + half + G, iy, half, ih, para("Caveats", [
     "Unknown perpetrator means the GTD could not attribute the attack. Counts follow news coverage, which varies by country and year."], 9), bg=CARD))
 ix, iy, iw, ih = card(z, X0 + DW + G, R3, C3, Y_END - R3, "Version")
 z.append(text(ix, iy, iw, ih, para("v6, December 2026", [
-    "Built in Tableau by Welch Allyn Vocal from a second-year data visualization course project.",
+    "Individual project by Welch Allyn Vocal, first built for a second-year data visualization course in March 2026.",
     "Code, notebook and history: github.com/wafvocal/gtd-terrorism-dashboard"], 9), bg=CARD))
 z += footer("Data: National Consortium for the Study of Terrorism and Responses to Terrorism (START), Global Terrorism Database, June 2022 release.")
 dash_zones["Notes"] = z

@@ -1,6 +1,6 @@
 # Global terrorism, 2000 to 2020: a Tableau dashboard
 
-A five-page Tableau dashboard on who dies in terrorist attacks, where and how, built from 139,872 events in the Global Terrorism Database. It began as a second-year data visualization course project in March 2026 and was rebuilt in December 2026. This repository holds the rebuilt workbook, the code that generates it, the processing notebook, the course paper with corrections, and the full version history.
+A five-page Tableau dashboard on who dies in terrorist attacks, where and how, built from 139,872 events in the Global Terrorism Database. It began as an individual project for a second-year data visualization course in March 2026 and was rebuilt in December 2026. This repository holds the rebuilt workbook, the code that generates it, the processing notebook, the course paper with corrections, and the full version history.
 
 ![Overview page](docs/screenshots/overview.png)
 
@@ -143,4 +143,4 @@ data/        empty: instructions for getting the GTD
 - **Data.** National Consortium for the Study of Terrorism and Responses to Terrorism (START). (2022). *Global Terrorism Database 1970 to 2020* [data file]. <https://www.start.umd.edu/gtd>
 - **Schema.** The workbook schema used for validation is Tableau's, published in [tableau/tableau-document-schemas](https://github.com/tableau/tableau-document-schemas) under Apache 2.0.
 
-- **Authors.** The March 2026 version was a course submission. The December 2026 rebuild, code and documentation are by Welch Allyn Vocal.
+- **Author.** Welch Allyn Vocal (individual project): the March 2026 course version, the December 2026 rebuild, the code and the documentation.
