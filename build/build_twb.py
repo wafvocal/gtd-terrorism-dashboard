@@ -937,7 +937,7 @@ z.append(text(ix, iy, half, ih, para("Method", [
     "Events before 2000 are left out. Missing death and wounded counts are counted as 0, so totals are lower bounds.",
     "Every number in a title, note or card was recomputed in Python before it went on a page."], 9), bg=CARD))
 z.append(text(ix + half + G, iy, half, ih, para("Caveats", [
-    "17.3% of events are coded as doubtful terrorism and stay in. Deaths include perpetrators.",
+    "17.2% of events are coded as doubtful terrorism and stay in. Deaths include perpetrators.",
     "Unknown perpetrator means the GTD could not attribute the attack. Counts follow news coverage, which varies by country and year."], 9), bg=CARD))
 ix, iy, iw, ih = card(z, X0 + DW + G, R3, C3, Y_END - R3, "Version")
 z.append(text(ix, iy, iw, ih, para("v6, December 2026", [

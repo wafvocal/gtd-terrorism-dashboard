@@ -6,7 +6,7 @@
 
 The Global Terrorism Database (GTD) is an open-source database of terrorist events worldwide from 1970 to 2020, maintained by the National Consortium for the Study of Terrorism and Responses to Terrorism (START) at the University of Maryland. This project uses the June 2022 release. From its 135 columns we keep 15: date (year, month, day), country, region, province, city, latitude, longitude, attack type, target type, perpetrator group, weapon type, deaths and wounded.
 
-A Python script prepares the data for Tableau. It keeps events from 2000 onward (139,872 events) and counts missing death and wounded figures as 0, so the totals are lower bounds. Deaths are missing for 4.6% of events and wounded for 8.3%. No other rows are removed. Events the GTD codes as doubtful terrorism (17.3%) are kept.
+A Python script prepares the data for Tableau. It keeps events from 2000 onward (139,872 events) and counts missing death and wounded figures as 0, so the totals are lower bounds. Deaths are missing for 4.6% of events and wounded for 8.3%. No other rows are removed. Events the GTD codes as doubtful terrorism (17.2%) are kept.
 
 ## II. Central research question
 
