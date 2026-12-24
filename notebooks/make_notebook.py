@@ -102,10 +102,10 @@ g.sort_values("deaths", ascending=False).head(8)"""),
 (unk_year.u / unk_year.nkill * 100).round(1).rename("unattributed_deaths_pct")"""),
     md("""## 5. Trend lines
 
-The dashboard draws two straight-line fits on each of two charts. Each fit covers one side of a peak, because one line through a rise and a fall describes neither: an ordinary least squares fit of deaths on year for 2012 to 2020 has R² = 0.02.
+Two series get straight-line fits, one on each side of their peak. Each fit covers one side of a peak, because one line through a rise and a fall describes neither: an ordinary least squares fit of deaths on year for 2012 to 2020 has R² = 0.02.
 
-- **Deaths per year (Overview).** One fit before the 2014 peak (2000 to 2013) and one after (2015 to 2020). The peak year is left out of both, as it is in the chart, where it has its own colour.
-- **Share of deaths with no known perpetrator (Who).** One fit up to its 2006 peak (2000 to 2006) and one after (2007 to 2020).
+- **Deaths per year.** One fit before the 2014 peak (2000 to 2013) and one after (2015 to 2020). The peak year is left out of both, as it is in the chart, where it has its own colour.
+- **Share of deaths with no known perpetrator.** One fit up to its 2006 peak (2000 to 2006) and one after (2007 to 2020).
 
 These are descriptive. With 6 to 14 yearly points and autocorrelated years, the intervals are rough guides, and the fits say nothing about causes or about years after 2020."""),
     code("""import statsmodels.api as sm
@@ -127,7 +127,7 @@ fits = pd.DataFrame({
     "unattributed share, all years (points)": trend(unk_pct, 2000, 2020),
 }).T
 fits.round({"slope_per_year": 2, "ci_low": 2, "ci_high": 2, "r2": 2, "p": 4})"""),
-    md("""The fits on each side of a peak are significant at the 5% level and explain 57% to 86% of the yearly variation. The single lines through a peak explain almost nothing (R² 0.02 and 0.15), which is why the dashboard splits them."""),
+    md("""The fits on each side of a peak are significant at the 5% level and explain 57% to 86% of the yearly variation. The single lines through a peak explain almost nothing (R² 0.02 and 0.15), which is why the fits are split. The dashboard does not draw these lines: they added clutter without changing what the charts already show, so they stay here as analysis."""),
     md("""## 6. Every figure the dashboard quotes
 
 Each line below asserts one number used in a title, callout, card, headline or note. If the data or the cleaning changes, the cell fails and the text on the dashboard has to be updated."""),
