@@ -49,6 +49,7 @@ An earlier version used ordinary filter actions for the region control. Tableau 
 | Page | Click on | Effect |
 |---|---|---|
 | Overview | a year bar | sets Year pick; the four totals, the bar colour, the ▼ marker and the year note follow |
+| Overview | a region in the share chart, or All | sets Region pick; the totals, bars and notes on Overview follow, and the choice carries to Where, How and Who |
 | Where, How, Who | a region, or All | sets Region pick for all three pages |
 | Where, How, Who | one or more years in the year strip, or All | sets Start year and End year for all three pages |
 | Where | a country on the map or in the ranking | filters the three totals; highlights the country in both charts |
@@ -62,7 +63,8 @@ Selections in a control never reset another control. Clearing a selection keeps 
 | Text | Formula idea |
 |---|---|
 | Page headlines (Where, How, Who) | a Top 1 filter inside the scope, then `MIN([country])` (or attack type, or group) + deaths + share of `{ FIXED : SUM([nkill]) }` |
-| Overview year note | deaths in the picked year, change on the year before, and share of all 2000 to 2020 deaths |
+| Overview year note | deaths in the picked year, change on the year before, and share of the view's 2000 to 2020 total |
+| Overview peak note | the deadliest year in the current region and its deaths, plus the 2000 to 2011 yearly average |
 | Map pointer | `◀ country` on the country whose deaths equal the scope's maximum |
 | Heatmap ▲ | the cell where a group's yearly deaths equal its own maximum |
 | Group profile | `All perpetrators` or the selected group's name, with its deaths, attacks, deaths per attack and years with attacks |
