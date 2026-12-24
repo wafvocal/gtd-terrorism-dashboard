@@ -56,3 +56,7 @@ for page in ["Overview", "Where", "How", "Who", "Notes"]:
     # the active page is shown by the red icon and bold label only
     im.resize((RAIL_W * 2, RAIL_H * 2), Image.LANCZOS).save(f"{OUT}/rail_{page.lower()}.png")
 print("rail written")
+
+# fully transparent image for invisible navigation buttons laid over peek charts
+Image.new("RGBA", (8, 8), (0, 0, 0, 0)).save(f"{OUT}/clear.png")
+print("clear written")
