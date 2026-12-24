@@ -26,8 +26,8 @@ Every number here is asserted in [`notebooks/gtd_processing_and_eda.ipynb`](note
 | Page | What it answers | Charts |
 |---|---|---|
 | Overview | When were attacks deadliest, and where did the toll move? | Deaths per year (the main chart), share of deaths by region, four totals, three finding cards |
-| Where | Which countries and regions? | Proportional-symbol map, top 10 countries, 2016 against 2020 slope chart, totals |
-| How | Which attack types, weapons and targets? | Frequency against lethality scatter (log scale), weapon mix, target dot plot (share of attacks against share of deaths), totals |
+| Where | Which countries and regions? | Proportional-symbol map, top 10 countries, 2016 against 2020 change table, totals |
+| How | Which attack types, weapons and targets? | Frequency against lethality scatter (log scale), weapon mix, target bullet chart (share of deaths, with a tick for share of attacks), totals |
 | Who | Which groups, and how much is unattributed? | Group profile, heatmap of group by year, unattributed share over time, deaths per attack |
 | Notes | How was it made, and what can't it tell you? | About, questions, how to use, data dictionary, data at a glance, method, caveats, version |
 
@@ -58,7 +58,7 @@ How the parameters, context filter and actions fit together is in [`docs/data-mo
 - **Chart types follow the question:**
   - columns for a yearly count;
   - a normalised area for shares over time;
-  - a slope chart for a before-and-after comparison;
+  - a change table for a before-and-after comparison;
   - a scatter with size for frequency against lethality;
   - a single stacked bar for a part-to-whole snapshot;
   - a heatmap for when each of eight groups was active;

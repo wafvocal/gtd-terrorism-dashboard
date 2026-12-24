@@ -7,7 +7,7 @@ The dashboard reads one event-level table: 139,872 rows, one per attack, from 20
 | Field | Role | Distinct values | Missing | Used on |
 |---|---|---|---|---|
 | `iyear` | dimension | 21 | 0% | every time axis, year range |
-| `region_txt` | dimension | 12 | 0% | region control, share chart, slope chart |
+| `region_txt` | dimension | 12 | 0% | region control, share chart, change table |
 | `country_txt` | dimension | 171 | 0% | map, country ranking |
 | `attacktype1_txt` | dimension | 9 | 0% | scatter |
 | `weaptype1_txt` | dimension | 12 | 0% | weapon mix |
@@ -50,7 +50,7 @@ An earlier version used ordinary filter actions for the region control. Tableau 
 | Page | Click on | Effect |
 |---|---|---|
 | Overview | a year bar | sets Year pick; the four totals, the bar colour, the ▼ marker and the year note follow |
-| Overview | a region in the share chart, or All | sets Region pick; the totals, bars and notes on Overview follow, and the choice carries to Where, How and Who |
+| Overview | a region in the share chart or its legend, or All regions | sets Region pick; the totals, bars and notes on Overview follow, and the choice carries to Where, How and Who |
 | Where, How, Who | a region, or All | sets Region pick for all three pages |
 | Where, How, Who | one or more years in the year strip, or All | sets Start year and End year for all three pages |
 | Where | a country on the map or in the ranking | filters the three totals; highlights the country in both charts |
