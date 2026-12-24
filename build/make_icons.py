@@ -53,8 +53,6 @@ for page in ["Overview", "Where", "How", "Who", "Notes"]:
     d.rounded_rectangle([0, 0, RAIL_W * K - 1, RAIL_H * K - 1], radius=24 * K, fill=(28, 28, 27, 255),
                         outline=(48, 47, 45, 255), width=1 * K)
     d.line([(16 * K, DIV_Y * K), ((RAIL_W - 16) * K, DIV_Y * K)], fill=(52, 51, 49, 255), width=K)
-    cy = SLOTS[page] + 24                      # icon centre within the slot
-    d.rounded_rectangle([(RAIL_W / 2 - 24) * K, (cy - 15) * K, (RAIL_W / 2 + 24) * K, (cy + 15) * K],
-                        radius=15 * K, fill=(215, 38, 61, 46))
+    # the active page is shown by the red icon and bold label only
     im.resize((RAIL_W * 2, RAIL_H * 2), Image.LANCZOS).save(f"{OUT}/rail_{page.lower()}.png")
 print("rail written")
