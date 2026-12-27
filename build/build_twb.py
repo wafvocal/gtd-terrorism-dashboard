@@ -1278,7 +1278,7 @@ OV_PEEKS = [("Spark Deaths", "Where", "See where these deaths happened (Where pa
 OV_SPARKS = [p_[0] for p_ in OV_PEEKS]
 KH = 112
 kpi_row(z, ["KPI Deaths", "KPI Attacks", "KPI Wounded", "KPI Per Attack"], X0, Y_BAR, CW, h=KH, sparks=OV_PEEKS)
-HW = 800
+HW = cols(X0, CW, 3)[1][0] + cols(X0, CW, 3)[1][1] - X0   # chart card spans two of the three finding cards below, so the gutters line up
 BY = Y_BAR + KH + G
 BH = Y_END - (Y_BAR + KH + G) - G - 104     # chart cards fill down to the finding row (104 tall)
 ix, iy, iw, ih = card(z, X0, BY, HW, BH, " per year", "red = peak year", live=True, title_w=HW - 2 * P - 232, lead="Rank by")
