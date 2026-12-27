@@ -6,7 +6,8 @@ for db in re.finditer(r"<dashboard name='([^']+)'>(.*?)</dashboard>", s, re.S):
     for m in re.finditer(r"<zone floating='true' h='(\d+)' id='(\d+)' w='(\d+)' x='(\d+)' y='(\d+)' ([^>]*)>", body):
         h,i,w,x,y,rest=m.groups(); h,w,x,y=[int(v)*k/100000 for v,k in ((h,960),(w,1400),(x,1400),(y,960))]
         if "type-v2='empty'" in rest: continue
-        kind = re.search(r"name='([^']+)'", rest).group(1) if "name='" in rest else ("blocker" if "clear.png' type-v2='bitmap'" in rest else ("rail" if "bitmap" in rest else ("button" if "dashboard-object" in rest else "text")))
+        inner = body[m.end():m.end() + 400]
+        kind = re.search(r"name='([^']+)'", rest).group(1) if "name='" in rest else ("blocker" if "clear.png' type-v2='bitmap'" in rest else ("rail" if "bitmap" in rest else ("blocker" if "dashboard-object" in rest and "Image/clear.png</image-path>" in inner else ("button" if "dashboard-object" in rest else "text"))))
         snip = re.sub(r"<[^>]+>","",body[m.end():m.end()+400])[:40] if kind=="text" else ""
         zs.append((kind+(":"+snip if snip else ""),x,y,w,h))
     for a,b in itertools.combinations(zs,2):

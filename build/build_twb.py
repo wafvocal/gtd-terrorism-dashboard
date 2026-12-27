@@ -30,14 +30,18 @@ LIGHT = THEME == "light"
 if LIGHT:
     PAPER, CARD, INK, MUTED, GREY = "#f3f1ec", "#ffffff", "#1b1b1a", "#6b6964", "#c9c5bd"
     ACCENT, HIGH, PALE, MID, RULE, DIM = "#d7263d", "#e8825a", "#4f4c48", "#9a978f", "#e4e1db", "#e6e3dd"
-    TRK, BAND, OUTL, MAPSTYLE, IMGP = "#ebe8e2", "#f1eee9", "#d9d5ce", "light", "l_"
+    TRK, BAND, OUTL, MAPSTYLE, IMGP = "#e7e4de", "#f1eee9", "#d9d5ce", "light", "l_"
+    CARD_EDGE, SHADOW_A = "#e8e5df", 26
     HEAT = ("#f9ecea", "#d7263d", "#5c0d18")
 else:
     PAPER, CARD, INK, MUTED, GREY = "#121212", "#1b1b1a", "#f2efe9", "#8c8a85", "#55534f"
     ACCENT, HIGH, PALE, MID, RULE, DIM = "#d7263d", "#f2a07b", "#d8d4cc", "#6e6c68", "#2a2a28", "#34332f"
     TRK, BAND, OUTL, MAPSTYLE, IMGP = "#262624", "#2a2a28", "#3a3936", "dark", ""
+    CARD_EDGE, SHADOW_A = "#272725", 150
     HEAT = ("#2b1a1c", "#d7263d", "#ffd7c2")
 TT_INK, TT_MUTED = "#1a1a1a", "#6b6966"
+RADIUS = 12
+CMP1, CMP2 = (PALE, "#a9a59d") if LIGHT else (MUTED, PALE)   # completeness lines: perpetrator, weapon
 FONT, FONT_B, FONT_X = "Tableau Book", "Tableau Semibold", "Tableau Bold"
 W_PX, H_PX = 1400, 960
 ISIL = "Islamic State of Iraq and the Levant (ISIL)"
@@ -45,13 +49,13 @@ DOWN, UP, LEFT = "\u25bc", "\u25b2", "\u25c0 "
 
 # ---------- grid: one outer margin, one gutter, one card padding ----------
 M, G, P = 40, 24, 20
-RAIL_X, RAIL_W, RAIL_H, SLOT, TOP = M, 68, 512, 64, 16
-RAIL_Y = (H_PX - RAIL_H) // 2
+RAIL_X, RAIL_W, SLOT, TOP = M, 68, 64, 16
 X0 = RAIL_X + RAIL_W + G
 X1 = W_PX - M
 CW = X1 - X0
 Y_TITLE, Y_DEK, Y_BAR, Y_BODY = M - 6, 100, 146, 226
 Y_END = H_PX - M - 40
+RAIL_Y, RAIL_H = M, Y_END - M     # the rail runs the full content height, top margin to the last card
 Y_FOOT = H_PX - M - 16
 
 
@@ -326,6 +330,7 @@ calc("haspop", "Has population (shown in per million)", "boolean", "dimension",
 calc("scaleopt", "Scale option", "string", "dimension",
      f"CASE {cref('rgroup')} WHEN {q('South Asia')} THEN {q('Total')} WHEN {q('Sub-Saharan Africa')} THEN {q('Per million')} END", uses=["rgroup"])
 calc("scalesel", "Scale option selected", "boolean", "dimension", f"{cref('scaleopt')} = {SC}", uses=["scaleopt"])
+calc("dsel", "Deselect", "string", "dimension", q("x"), needs=["iyear"])
 calc("one", "Pill height", "real", "measure", "MIN(1)", needs=["iyear"])
 calc("mtext", "Ranked value text", "string", "measure",
      f"{fmt_int(METRIC_EXPR)} + {q(' ')} + LOWER({RB})", needs=["iyear", "nkill", "nwound"])
@@ -519,10 +524,10 @@ def ds_palette():
     return ("<style><style-rule element='mark'>" + enc("civ", BOOL) + enc("bomb", BOOL) + enc("top4", BOOL)
             + enc("rgroup", REG) + enc("wgroup", WPN) + enc("pickc", REG + [(q("Not selected"), DIM)])
             + enc("barc", BARC) + enc("barm", BARC) + enc("inyears", YRS)
-            + "".join(enc(k_, [("true", ACCENT), ("false", TRK)]) for k_ in ("allsel", "allysel", "pickstate", "ranksel", "ovsel", "scalesel"))
+            + "".join(enc(k_, [("true", "#ffffff" if LIGHT else ACCENT), ("false", TRK)]) for k_ in ("allsel", "allysel", "pickstate", "ranksel", "ovsel", "scalesel"))
 
             + "<encoding attr='color' field='[:Measure Names]' type='palette'>"
-            + "".join(f"<map to='{col}'><bucket>&quot;{R(c)}&quot;</bucket></map>" for c, col in (("unka100", MUTED), ("unkw100", PALE), ("unkat100", HIGH))) + "</encoding>"
+            + "".join(f"<map to='{col}'><bucket>&quot;{R(c)}&quot;</bucket></map>" for c, col in (("unka100", CMP1), ("unkw100", CMP2), ("unkat100", HIGH))) + "</encoding>"
             + f"<encoding attr='color' field='[usr:{cid('tdead')}:nk]' type='palette'><map to='{ACCENT}'><bucket>{q('Deadlier')}</bucket></map><map to='{GREY}'><bucket>{q('Less deadly')}</bucket></map></encoding>"
             + "</style-rule></style>")
 
@@ -577,7 +582,7 @@ def text_sheet(name, ref, view_extra, calcs, cols=(), insts=(), size=11, color=P
     sheets[name] = worksheet(name, deps(cols, insts, calcs) + view_extra, st, p, bg=bg)
 
 
-def kpi(name, ref, label_parts, fmt, calcs=(), cols=(), insts=(), view_extra="", big=22, badge=None):
+def kpi(name, ref, label_parts, fmt, calcs=(), cols=(), insts=(), view_extra="", big=22, badge=None, inline=False):
     """KPI tile; label_parts is [(text, emphasised)]: the emphasised words are what differs between tiles.
     badge: a KPI calc key whose _up, _dn and _nt calcs add a change line under the number."""
     lab = "".join(run_(escape(t), INK if e else MUTED, 10, FONT_B if e else FONT) for t, e in label_parts)
@@ -591,7 +596,8 @@ def kpi(name, ref, label_parts, fmt, calcs=(), cols=(), insts=(), view_extra="",
                       f"<run fontcolor='{MUTED}' fontsize='8'><![CDATA[<{R(badge + '_nt')}>]]></run>")
     p = pane("Text", f"<text column='{ref}' />" + extra_enc,
              tooltip([tt_run(escape(plain), muted=True)], [tt_field(ref)])
-             + label_runs(f"{lab}{NL}<run fontcolor='{INK}' fontname='{FONT_B}' fontsize='{big}'><![CDATA[<{ref}>]]></run>{badge_runs}"),
+             + label_runs(f"<run fontcolor='{INK}' fontname='{FONT_B}' fontsize='{big}'><![CDATA[<{ref}>]]>\u2009</run>" + lab if inline else
+                          f"{lab}{NL}<run fontcolor='{INK}' fontname='{FONT_B}' fontsize='{big}'><![CDATA[<{ref}>]]></run>{badge_runs}"),
              labels=True, cull=False)
     st = (f"<style-rule element='cell'><format attr='text-align' value='left' /><format attr='vertical-align' value='center' />"
           f"<format attr='text-format' field='{ref}' value='{fmt}' /></style-rule>")
@@ -702,7 +708,7 @@ for nm_, dim_ in (("Country Trend", "country"), ("Group Trend", "gname")):
 VIT = lambda sheet: (f"<run>Æ&#10;&lt;Sheet name=&quot;{sheet}&quot; maxwidth=&quot;320&quot; maxheight=&quot;160&quot; "
                      f"filter=&quot;&lt;All Fields&gt;&quot;&gt;</run>")
 
-PILL_ON, PILL_OFF = ACCENT, TRK
+PILL_ON, PILL_OFF = ("#ffffff" if LIGHT else ACCENT), TRK
 TRACK = PILL_OFF        # segmented control: inactive options blend into one track
 
 
@@ -713,9 +719,12 @@ def hide_header(field, scope="cols"):
 def pill_sheet(name, dim_key, sel_calc, calcs, lod, tip, view_extra="", bg=TB_BG, callout=None):
     """A segmented button row: each option is a filled bar with its label inside, red when active."""
     ONE, dim = R("one"), R(dim_key)
-    # one fixed label field: a label that changes with the selection would make the clicked mark a new mark and drop its label
+    # one fixed label field (a label that changes with the selection drops in narrow tracks); the selected option
+    # is red with light text on dark pages and a white pill with ink text on light pages. "dsel" feeds the
+    # auto-deselect action, so no selection outline stays after a click.
+    calcs = list(calcs) + ["dsel"]
     co = R(callout) if callout else None
-    p = pane("Bar", f"<color column='{R(sel_calc)}' /><text column='{dim}' />" + (f"<text column='{co}' />" if co else "")
+    p = pane("Bar", f"<color column='{R(sel_calc)}' /><text column='{dim}' /><lod column='{R('dsel')}' />" + (f"<text column='{co}' />" if co else "")
              + "".join(f"<{'tooltip' if ':qk]' in x else 'lod'} column='{x}' />" for x in lod),
              tip + label_runs(f"<run fontcolor='{INK}' fontname='{FONT}' fontsize='9'><![CDATA[<{dim}>]]></run>"
                               + (f"{NL}<run fontcolor='{PALE}' fontname='{FONT}' fontsize='8'><![CDATA[<{co}>]]></run>" if co else "")),
@@ -954,14 +963,13 @@ sheets["Data Completeness"] = worksheet(
     f"<style-rule element='axis'><format attr='title' field='{MV}' scope='rows' value='' /><format attr='text-format' field='{MV}' value='p0%' />"
     + "".join(f"<format attr='text-format' field='{R(c)}' scope='rows' value='p0%' />" for c, _, _ in CMP)
     + year_axis(YQ, 10, "2000", "2020") + "</style-rule>" + ROWGRID
-    + f"<style-rule element='cell'><format attr='text-format' field='{MV}' value='p0%' /></style-rule>"
-    + colormap(MN, [(f"&quot;{R(c)}&quot;", col) for c, col in (("unka100", MUTED), ("unkw100", PALE), ("unkat100", HIGH))]),
+    + f"<style-rule element='cell'><format attr='text-format' field='{MV}' value='p0%' /></style-rule>",
     pane("Line", f"<color column='{MN}' />",
          tooltip([tt_field(YQ, True)], [tt_field(MV), tt_run("% of events coded unknown", muted=True)], [tt_field(MN, False, True)]), size="0.6"),
     MV, YQ)
 
-kpi("KPI Unattributed Deaths", R("unk"), [("Share of ", False), ("deaths", True)], "p0.0%", ["unk", "inscope"], [], [], SCOPE, 24)
-kpi("KPI Unattributed Attacks", R("unka"), [("Share of ", False), ("attacks", True)], "p0.0%", ["unka", "inscope"], [], [], SCOPE, 24)
+kpi("KPI Unattributed Deaths", R("unk"), [("of ", False), ("deaths", True)], "p0.0%", ["unk", "inscope"], [], [], SCOPE, 22, inline=True)
+kpi("KPI Unattributed Attacks", R("unka"), [("of ", False), ("attacks", True)], "p0.0%", ["unka", "inscope"], [], [], SCOPE, 22, inline=True)
 
 
 # ===================== dashboard zones =====================
@@ -991,6 +999,43 @@ def box(x, y, w, h, color):
     return zone(x, y, w, h, f"type-v2='empty'><zone-style><format attr='background-color' value='{color}' /><format attr='margin' value='0' /></zone-style></zone>")
 
 
+# Tableau Public refuses corner-radius on dashboard objects, so rounded shapes are drawn as images:
+# each card, track and button outline is a PNG made at build time (2x, with its own soft shadow).
+PNGS = {}
+SHADOW = 12
+
+
+def shape_png(w, h, fill, r, edge=None, shadow=False):
+    pad = SHADOW if shadow else 0
+    key = f"{IMGP}shape_{w}x{h}_{fill[1:]}_{r}_{(edge or 'none').lstrip('#')}_{int(shadow)}.png"
+    PNGS[key] = (w, h, fill, r, edge, shadow, pad)
+    return key, pad
+
+
+def rbox(x, y, w, h, fill, r, edge=None, shadow=False):
+    key, pad = shape_png(w, h, fill, r, edge, shadow)
+    return zone(x - pad, y - pad, w + 2 * pad, h + 2 * pad,
+                f"is-scaled='1' param='Image/{key}' type-v2='bitmap'><zone-style><format attr='margin' value='0' /></zone-style></zone>")
+
+
+def write_pngs(folder):
+    from PIL import Image, ImageDraw, ImageFilter
+    hexrgb = lambda c, a=255: (int(c[1:3], 16), int(c[3:5], 16), int(c[5:7], 16), a)
+    K2 = 2
+    for key, (w, h, fill, r, edge, shadow, pad) in PNGS.items():
+        W, H = (w + 2 * pad) * K2, (h + 2 * pad) * K2
+        im = Image.new("RGBA", (W, H), (0, 0, 0, 0))
+        if shadow:
+            sh = Image.new("RGBA", (W, H), (0, 0, 0, 0))
+            ImageDraw.Draw(sh).rounded_rectangle([pad * K2, (pad + 3) * K2, (pad + w) * K2 - 1, (pad + h + 3) * K2 - 1],
+                                                 radius=r * K2, fill=(0, 0, 0, SHADOW_A))
+            im = Image.alpha_composite(im, sh.filter(ImageFilter.GaussianBlur(6 * K2)))
+        d = ImageDraw.Draw(im)
+        d.rounded_rectangle([pad * K2, pad * K2, (pad + w) * K2 - 1, (pad + h) * K2 - 1], radius=r * K2, fill=hexrgb(fill),
+                            outline=hexrgb(edge) if edge else None, width=K2 if edge else 0)
+        im.save(os.path.join(folder, key))
+
+
 TEXT_IDS = []
 
 
@@ -1011,7 +1056,7 @@ def pfield(name, color=INK, size=12, font=FONT_B):
 def card(z, x, y, w, h, title=None, sub=None, live=False, title_w=None, lead=None):
     """Card with uniform padding. Returns the inner rectangle (x, y, w, h) for content.
     live=True appends the selected region to the title (a dynamic title, like Power BI's fx titles)."""
-    z.append(box(x, y, w, h, CARD))
+    z.append(rbox(x, y, w, h, CARD, RADIUS, CARD_EDGE, shadow=True))
     if title:
         lv = run_(", ", MUTED, 12, FONT) + pfield("Region pick", MUTED, 12, FONT) if live else ""
         ld = pfield(lead, INK, 12, FONT_B) if lead else ""
@@ -1081,16 +1126,24 @@ def theme_button(x, y, s, page):
 
 
 def nav(active):
-    z = [ctext(RAIL_X, M, RAIL_W, 18, "GTD", INK, FONT_X, 12), ctext(RAIL_X, M + 18, RAIL_W, 14, "2000 to 2020", MUTED, FONT, 7)]
-    z.append(zone(RAIL_X, RAIL_Y, RAIL_W, RAIL_H,
-                  f"is-scaled='1' param='Image/{IMGP}rail_{active.lower()}.png' type-v2='bitmap'><zone-style><format attr='margin' value='0' /></zone-style></zone>"))
-    for p, off in SLOTS.items():
-        y = RAIL_Y + off
-        ix = RAIL_X + (RAIL_W - 26) // 2
-        z.append(pdf_button(ix, y + 11, 26, active) if p == "PDF" else theme_button(ix, y + 11, 26, active) if p == "Theme"
-                 else icon_button(ix, y + 11, 26, p, p == active))
+    """Full-height sidebar card: the GTD mark, the four story pages, then Notes and PDF, and the theme switch at the foot.
+    Every item is a 60 px slot: a 26 px icon, 4 px gap, a 14 px label."""
+    z = [rbox(RAIL_X, RAIL_Y, RAIL_W, RAIL_H, CARD, RADIUS, CARD_EDGE, shadow=True),
+         ctext(RAIL_X, RAIL_Y + 16, RAIL_W, 18, "GTD", INK, FONT_X, 12),
+         ctext(RAIL_X, RAIL_Y + 34, RAIL_W, 14, "2000 to 2020", MUTED, FONT, 7)]
+    rule = lambda y: z.append(box(RAIL_X + 16, y, RAIL_W - 32, 1, RULE))
+    top = RAIL_Y + 76
+    items = [(p, top + i * 60) for i, p in enumerate(["Overview", "Where", "How", "Who"])]
+    items += [("Notes", top + 4 * 60 + 12), ("PDF", top + 5 * 60 + 12), ("Theme", RAIL_Y + RAIL_H - 72)]
+    rule(RAIL_Y + 62)
+    rule(top + 4 * 60 + 2)
+    rule(RAIL_Y + RAIL_H - 84)
+    ix = RAIL_X + (RAIL_W - 26) // 2
+    for p, y in items:
+        z.append(pdf_button(ix, y, 26, active) if p == "PDF" else theme_button(ix, y, 26, active) if p == "Theme"
+                 else icon_button(ix, y, 26, p, p == active))
         lab = ("Dark" if LIGHT else "Light") if p == "Theme" else p
-        z.append(ctext(RAIL_X, y + 42, RAIL_W, 14, lab, INK if p == active else MUTED, FONT_B if p == active else FONT))
+        z.append(ctext(RAIL_X, y + 30, RAIL_W, 14, lab, INK if p == active else MUTED, FONT_B if p == active else FONT))
     return z
 
 
@@ -1114,7 +1167,7 @@ def outline(x, y, w, h, bg, border):
 
 def track(z, x, y, w, h):
     """Background of a segmented control, 2px larger than the sheets on it."""
-    z.append(box(x - 2, y - 2, w + 4, h + 4, TRACK))
+    z.append(rbox(x - 2, y - 2, w + 4, h + 4, TRACK, 6))
 
 
 def control_bar(z):
@@ -1122,7 +1175,7 @@ def control_bar(z):
     inactive options blend into the track and only the active option is filled red."""
     h, sh, sw = 56, 24, 124
     sy = Y_BAR + (h - sh) // 2
-    z.append(outline(X0, Y_BAR, CW, h, TB_BG, OUTL))
+    z.append(rbox(X0, Y_BAR, CW, h, TB_BG, RADIUS, OUTL))
     z.append(text(X0 + P, sy + 4, 56, 16, run_("REGION", ACCENT, 8, FONT_X), bg=TB_BG))
     x = X0 + P + 64
     track(z, x, sy, 5 * sw, sh)
@@ -1131,10 +1184,10 @@ def control_bar(z):
     xd = x + 5 * sw + 22
     z.append(box(xd, Y_BAR + 14, 1, h - 28, RULE))
     z.append(text(xd + 20, sy + 4, 44, 16, run_("YEARS", ACCENT, 8, FONT_X), bg=TB_BG))
-    z.append(sheet_zone("Year Range", xd + 68, sy, 84, sh))
-    track(z, xd + 160, sy, 84, sh)
-    z.append(sheet_zone("Year Reset", xd + 160, sy, 84, sh))
-    bx = xd + 160 + 84 + 18
+    z.append(sheet_zone("Year Range", xd + 66, sy, 98, sh))
+    track(z, xd + 170, sy, 84, sh)
+    z.append(sheet_zone("Year Reset", xd + 170, sy, 84, sh))
+    bx = xd + 170 + 84 + 18
     z.append(sheet_zone("Year Brush", bx, Y_BAR + 8, X1 - P - bx, h - 16))
 
 
@@ -1179,34 +1232,36 @@ KH = 88
 kpi_row(z, ["KPI Deaths", "KPI Attacks", "KPI Wounded", "KPI Per Attack"], X0, Y_BAR, CW, h=KH, sparks=OV_PEEKS)
 HW = 800
 BY = Y_BAR + KH + G
-BH = 408
+BH = 494
 ix, iy, iw, ih = card(z, X0, BY, HW, BH, " per year", "red = peak year", live=True, title_w=HW - 2 * P - 232, lead="Rank by")
-track(z, ix + iw - 216, BY + 16, 216, 20)
-z.append(sheet_zone("Rank By", ix + iw - 216, BY + 16, 216, 20))
+track(z, ix + iw - 216, BY + 14, 216, 24)
+z.append(sheet_zone("Rank By", ix + iw - 216, BY + 14, 216, 24))
 z.append(sheet_zone("Year Note", ix, iy - 2, iw, 22))
 z.append(sheet_zone("Deaths by Year", ix, iy + 28, iw, ih - 28))
 RX = X0 + HW + G
 ix, iy, iw, ih = card(z, RX, BY, X1 - RX, BH, "Share of deaths", live=True, title_w=X1 - RX - 2 * P - 92)
-track(z, ix + iw - 84, BY + 16, 84, 20)
-z.append(sheet_zone("Overview Reset", ix + iw - 84, BY + 16, 84, 20))
+track(z, ix + iw - 84, BY + 14, 84, 24)
+z.append(sheet_zone("Overview Reset", ix + iw - 84, BY + 14, 84, 24))
 z.append(sheet_zone("Region Legend", ix, iy - 4, iw, 24))
 z.append(sheet_zone("Regional Share", ix, iy + 22, iw, ih - 22 - 46))
 z.append(text(ix, iy + ih - 34, iw, 34,
               run_("Middle East and North Africa", PALE, 10) + run_(" fell from 56% of deaths in 2016 to 12% in 2020.", MUTED, 10, FONT), bg=CARD))
 cards = [
-    ("Where", "44%", "of deaths were in Iraq and Afghanistan. The ten deadliest countries account for 78.5%.", "Open the map"),
-    ("How", "43%", "of deaths came from bombings. Hijackings and hostage sieges killed nearly 4x as many people per attack.", "Compare attack types"),
-    ("Who", "1 in 4", "deaths has no known perpetrator. Four named groups caused 40%.", "See the groups"),
+    ("Where", "44%", "of deaths were in Iraq and Afghanistan; the top 10 hold 78.5%.", "Open the map"),
+    ("How", "43%", "of deaths came from bombings; hijackings kill 4x more per attack.", "Compare attack types"),
+    ("Who", "1 in 4", "deaths has no known perpetrator; four named groups caused 40%.", "See the groups"),
 ]
 CWD = (CW - 2 * G) // 3
 FY = BY + BH + G
 for i, (pg, big, body, cta) in enumerate(cards):
     x = X0 + i * (CWD + G)
     ix, iy, iw, ih = card(z, x, FY, CWD, Y_END - FY)
-    oy = iy + max(0, (ih - 142) // 2)          # centre the block: kicker and number, body, button
-    z.append(text(ix, oy, iw, 58, run_(pg.upper(), ACCENT, 9, FONT_X) + NL + run_(big, INK, 26, FONT_X), bg=CARD))
-    z.append(text(ix, oy + 62, iw, 36, run_(body, MUTED, 10, FONT), bg=CARD))
-    z.append(text_button(ix, oy + 112, 188, 30, pg, cta + "  \u2192", ACCENT, CARD, size=10, border=ACCENT))
+    # one compact row: kicker and link on top, the number beside its sentence; the whole card opens the page
+    z.append(text(ix, iy - 2, iw // 2, 16, run_(pg.upper(), ACCENT, 9, FONT_X), bg=CARD))
+    z.append(text(ix + iw // 2, iy - 2, iw - iw // 2, 16, run_(cta + "  \u2192", ACCENT, 9, FONT_B, align=2), bg=CARD))
+    z.append(text(ix, iy + 18, 112, 40, run_(big, INK, 26, FONT_X), bg=CARD))
+    z.append(text(ix + 120, iy + 20, iw - 120, 40, run_(body, MUTED, 10, FONT), bg=CARD))
+    z.append(peek_button(x, FY, CWD, Y_END - FY, pg, f"{cta}: the {pg} page"))
 z += footer(SRC_NOTE)
 dash_zones["Overview"] = z
 dash_sheets["Overview"] = ["KPI Deaths", "KPI Attacks", "KPI Wounded", "KPI Per Attack", "Year Note", "Deaths by Year",
@@ -1226,11 +1281,11 @@ WHERE_SPARKS = [("Spark Where Deaths", None, ""), ("Spark Where Attacks", None, 
 kpi_row(z, ["KPI Where Deaths", "KPI Where Attacks", "KPI Where Countries"], RX, Y_BODY, RW, h=104, sparks=WHERE_SPARKS, stack=True)
 TY = Y_BODY + 104 + G
 RBW, SCW = 186, 136   # Rank by (3 x 62) and Total / Per million (2 x 68) tracks share the title row
-ix, iy, iw, ih = card(z, RX, TY, RW, 300, "Top ten", title_w=iw_ - RBW - SCW - 16 if (iw_ := RW - 2 * P) else None)
-track(z, ix + iw - RBW, TY + 16, RBW, 20)
-z.append(sheet_zone("Rank By", ix + iw - RBW, TY + 16, RBW, 20))
-track(z, ix + iw - RBW - 8 - SCW, TY + 16, SCW, 20)
-z.append(sheet_zone("Scale By", ix + iw - RBW - 8 - SCW, TY + 16, SCW, 20))
+ix, iy, iw, ih = card(z, RX, TY, RW, 300, "Top 10", title_w=iw_ - RBW - SCW - 16 if (iw_ := RW - 2 * P) else None)
+track(z, ix + iw - RBW, TY + 14, RBW, 24)
+z.append(sheet_zone("Rank By", ix + iw - RBW, TY + 14, RBW, 24))
+track(z, ix + iw - RBW - 8 - SCW, TY + 14, SCW, 24)
+z.append(sheet_zone("Scale By", ix + iw - RBW - 8 - SCW, TY + 14, SCW, 24))
 z.append(sheet_zone("Top Countries", ix, iy, iw, ih))
 SY = TY + 300 + G
 ix, iy, iw, ih = card(z, RX, SY, RW, Y_END - SY, "Middle East deaths fell 87% from 2016 to 2020")
@@ -1284,9 +1339,9 @@ BY2 = HY + HH + G
 HW2 = (CW - G) // 2
 ix, iy, iw, ih = card(z, X0, BY2, HW2, Y_END - BY2, "No known perpetrator", "share of deaths by year")
 half = (iw - G) // 2
-z.append(sheet_zone("KPI Unattributed Deaths", ix, iy - 6, half, 60))
-z.append(sheet_zone("KPI Unattributed Attacks", ix + half + G, iy - 6, half, 60))
-z.append(sheet_zone("Unattributed Trend", ix, iy + 62, iw, ih - 62))
+z.append(sheet_zone("KPI Unattributed Deaths", ix, iy - 6, half, 34))
+z.append(sheet_zone("KPI Unattributed Attacks", ix + half + G, iy - 6, half, 34))
+z.append(sheet_zone("Unattributed Trend", ix, iy + 34, iw, ih - 34))
 ix, iy, iw, ih = card(z, X0 + HW2 + G, BY2, HW2, Y_END - BY2, "Deaths per attack", "same eight groups; red = four deadliest overall")
 z.append(sheet_zone("Group Lethality", ix, iy, iw, ih))
 z += footer(SRC_NOTE)
@@ -1309,8 +1364,8 @@ z += header("Notes", "About this dashboard", CW - C3 - G)
 z.append(text(X0, Y_DEK, CW - C3 - G, 22, run_("What it covers, where the data comes from, how each number was made, and what it cannot tell you.", MUTED, 11, FONT)))
 C3 = (CW - 2 * G) // 3
 # version card in the header's empty right side
-ix, iy, iw, ih = card(z, X0 + 2 * (C3 + G), Y_TITLE, C3, Y_BAR - G - Y_TITLE)
-z.append(text(ix, iy + 2, iw, 46, run_("VERSION 14, DECEMBER 2026", ACCENT, 8, FONT_X) + NL
+ix, iy, iw, ih = card(z, X0 + 2 * (C3 + G), M, C3, Y_BAR - G - M)
+z.append(text(ix, iy + 2, iw, 46, run_("VERSION 16, DECEMBER 2026", ACCENT, 8, FONT_X) + NL
               + run_("Individual project by Welch Allyn Vocal", INK, 10, FONT_B) + NL
               + run_("github.com/wafvocal/gtd-terrorism-dashboard", MUTED, 9, FONT), bg=CARD))
 R1H = 196
@@ -1371,7 +1426,7 @@ for i, (h_, ls) in enumerate([
     ix, iy, iw, ih = card(z, X0 + i * (C3 + G), R3, C3, Y_END - R3)
     z.append(text(ix, iy, iw, ih, para(h_, ls, 9), bg=CARD))
 ix, iy, iw, ih = card(z, X0 + 2 * (C3 + G), R3, C3, Y_END - R3, "How complete is the data?", "% of events coded unknown")
-z.append(text(ix, iy - 4, iw, 16, run_("\u2501 ", MUTED, 9) + run_("perpetrator      ", MUTED, 8, FONT) + run_("\u2501 ", PALE, 9) + run_("weapon      ", MUTED, 8, FONT)
+z.append(text(ix, iy - 4, iw, 16, run_("\u2501 ", CMP1, 9) + run_("perpetrator      ", MUTED, 8, FONT) + run_("\u2501 ", CMP2, 9) + run_("weapon      ", MUTED, 8, FONT)
               + run_("\u2501 ", HIGH, 9) + run_("attack type", MUTED, 8, FONT), bg=CARD))
 iy, ih = iy + 16, ih - 16
 z.append(sheet_zone("Data Completeness", ix, iy, iw, ih))
@@ -1456,6 +1511,17 @@ for pg in ("Where", "How", "Who"):
               param_action(f"{pg}_rr", f"{pg}: all regions", pg, "Region Reset", R("allr"), "Region pick", "attr", None),
               param_action(f"{pg}_yr0", f"{pg}: all years (start)", pg, "Year Reset", R("ymin"), "Start year", "min", None),
               param_action(f"{pg}_yr1", f"{pg}: all years (end)", pg, "Year Reset", R("ymax"), "End year", "max", None)]
+# auto-deselect: each control filters itself on a constant field, which clears the click selection at once,
+# so no selection outline or faded options stay behind after a click
+DESELECT = ("Region Picker", "Region Reset", "Overview Reset", "Year Reset", "Rank By", "Scale By")
+for pg in PAGES:
+    for sh in DESELECT:
+        if sh in dash_sheets.get(pg, []):
+            excl = [s_ for s_ in dash_sheets[pg] if s_ != sh]
+            acts.append(f"<action caption='{pg}: {sh} clears its own selection' name='[Action_rb_ds_{pg}_{sh.replace(' ', '_')}]'>"
+                        f"<activation auto-clear='true' type='on-select' /><source dashboard='{pg}' type='sheet' worksheet='{sh}' />"
+                        f"<command command='tsc:tsl-filter'><param name='exclude' value='{','.join(excl)}' />"
+                        f"<param name='field-captions' value='Deselect' /><param name='target' value='{pg}' /></command></action>")
 actions = "<actions>" + "".join(acts) + "".join(pacts) + "</actions>"
 
 CARDS = ("<cards><edge name='left'><strip size='160'><card type='pages' /><card type='filters' /><card type='marks' /></strip></edge>"
@@ -1530,9 +1596,16 @@ if LIGHT_SRC:
     LIGHT_SHEETS = L["worksheets"]
     for k in PAL_KEYS:
         C[k + "_l"] = dict(C[k], caption=C[k]["caption"] + SUFFIX, formula=C[k]["formula"].replace(LOD_OLD, LOD_NEW))
+    # one Measure Names palette only: a second encoding for the same field replaces the first
+    MN_OPEN = "<encoding attr='color' field='[:Measure Names]' type='palette'>"
     PAL_EXTRA = L["palette"]
+    MN_MAPS = ""
+    if MN_OPEN in PAL_EXTRA:
+        i_ = PAL_EXTRA.index(MN_OPEN); j_ = PAL_EXTRA.index("</encoding>", i_)
+        MN_MAPS = PAL_EXTRA[i_ + len(MN_OPEN): j_]
+        PAL_EXTRA = PAL_EXTRA[:i_] + PAL_EXTRA[j_ + len("</encoding>"):]
 else:
-    LIGHT_SHEETS = PAL_EXTRA = ""
+    LIGHT_SHEETS = PAL_EXTRA = MN_MAPS = ""
 
 # ===================== assemble =====================
 src = open(SRC, encoding="utf-8").read()
@@ -1547,7 +1620,7 @@ ds = re.sub(r"directory='[^']*'", "directory='data'", ds)   # no local machine p
 ds = re.sub(r"<datasource hasconnection='false' inline='true' name='Parameters'.*?</datasource>",
             "<datasource hasconnection='false' inline='true' name='Parameters' version='18.1'><aliases enabled='yes' />"
             + "".join(param_col(p) for p in PARAMS) + "</datasource>", ds, count=1, flags=re.S)
-ds = re.sub(r"<style>\s*<style-rule element='mark'>.*?</style>", ds_palette().replace("</style-rule></style>", PAL_EXTRA + "</style-rule></style>"), ds, count=1, flags=re.S)
+ds = re.sub(r"<style>\s*<style-rule element='mark'>.*?</style>", ds_palette().replace("<encoding attr='color' field='[:Measure Names]' type='palette'>", "<encoding attr='color' field='[:Measure Names]' type='palette'>" + MN_MAPS).replace("</style-rule></style>", PAL_EXTRA + "</style-rule></style>"), ds, count=1, flags=re.S)
 for old, new in [
     ("<column caption='Year' datatype='integer' name='[iyear]' role='measure' type='quantitative' />", COLS["iyear"]),
     ("<column caption='Number of Fatalities' datatype='real' name='[nkill]' role='measure' type='quantitative' />", COLS["nkill"]),
@@ -1568,4 +1641,7 @@ mapsrc = "<mapsources><mapsource name='Tableau' /></mapsources>"
 
 out = head + ds + mapsrc + actions + "<worksheets>" + "".join(sheets.values()) + LIGHT_SHEETS + "</worksheets>" + dash + windows + "</workbook>\n"
 open(OUT, "w", encoding="utf-8").write(out)
+_img = os.environ.get("GTD_IMAGE_DIR") or os.path.join(os.path.dirname(os.path.abspath(OUT)), "Image")
+os.makedirs(_img, exist_ok=True)
+write_pngs(_img)
 print("wrote", OUT, len(out), "sheets", len(sheets), "calcs", len(C))
