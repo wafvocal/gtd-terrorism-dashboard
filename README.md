@@ -48,6 +48,7 @@ Every number here is asserted in [`notebooks/gtd_processing_and_eda.ipynb`](note
 - **Peek charts.** Each Overview total and each Data at a glance item has a mini chart. A click opens the page with the full chart, and the hover text says which one.
 - **Measure switch.** Deaths, Attacks or Wounded: on Overview it sets what the yearly bars, the peak, the average band and the note show; on Where it ranks countries and sizes the map circles.
 - **Per person.** A Total / Per million switch on the Where ranking divides each country's count by its World Bank population over the selected years. Per million deaths a year, Somalia moves to 3rd and Nigeria leaves the top ten. Countries under 1 million people are left out of that view, since a few deaths would swing their rate.
+- **Clean clicks.** Each segmented control clears its own selection right after a click (a filter action on a constant field), so the chosen option shows only its own state, with no selection outline and no faded neighbours.
 - **Dark or light.** A sun or moon at the bottom of the rail opens the same page in the other theme. Each theme is a full set of pages built from one palette, because Tableau cannot restyle backgrounds and text from a setting.
 - **Trend tooltips.** Hovering a country or a group shows its own deaths per year.
 - **Navigation.** A floating icon rail switches pages, and its download icon saves the current page as a PDF.
@@ -70,7 +71,7 @@ How the parameters, context filter and actions fit together is in [`docs/data-mo
 
   No two charts of the same type sit side by side, and there are no pie or dual-axis charts.
 - **One signal colour.** Crimson marks what the reader should look at (the 2014 and 2015 peak, bombings, private citizens, Sub-Saharan Africa). Salmon is the second accent. Everything else is grey on a near-black background. Red against grey stays readable for colour-blind viewers.
-- **A fixed grid.** The layout uses a 40 px outer margin on all sides, 24 px gutters and 20 px padding inside every card. Controls sit in the same place and size on each page they appear on.
+- **A fixed grid.** The layout uses a 40 px outer margin on all sides, 24 px gutters and 20 px padding inside every card. Cards have 12 px rounded corners and a soft shadow; Tableau Public cannot round dashboard objects, so the build draws each card, track and the sidebar as a PNG behind the charts. Controls sit in the same place and size on each page they appear on.
 - **Honest numbers.** Totals are labelled as lower bounds, doubtful events are disclosed, and the Notes page lists what the data cannot show.
 
 ## Data and processing
@@ -130,7 +131,7 @@ python notebooks/make_notebook.py
 jupyter nbconvert --to notebook --execute --inplace notebooks/gtd_processing_and_eda.ipynb
 # 3. regenerate the workbook and its navigation art
 python build/make_icons.py dashboard/Image
-GTD_THEME=light python build/build_twb.py original/GTD_v2_course.twb light.twb
+GTD_THEME=light GTD_IMAGE_DIR=dashboard/Image python build/build_twb.py original/GTD_v2_course.twb light.twb
 GTD_MERGE_LIGHT=light.twb python build/build_twb.py original/GTD_v2_course.twb dashboard/gtd_dashboard.twb
 # 4. optional: validate against Tableau's schema (download it from tableau/tableau-document-schemas)
 python build/xsdcheck.py dashboard/gtd_dashboard.twb path/to/schemas
