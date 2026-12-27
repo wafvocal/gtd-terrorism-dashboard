@@ -308,7 +308,7 @@ calc("hl_who", "Who headline", "string", "measure",
      f"MIN([gname]) + {q(' leads this selection with ')} + {fmt_int('SUM([nkill])')} + "
      f"{q(' deaths, ')} + {PCT} + {q('% of the total.')}", needs=["gname", "nkill"])
 calc("gsel", "Group shown", "string", "measure",
-     f"IF COUNTD([gname]) > 1 THEN {q('All perpetrators')} ELSE MIN([gname]) END", needs=["gname"])
+     f"IF COUNTD([gname]) > 1 THEN {q('All perpetrators')} ELSE MIN({cref('gshort')}) END", needs=["gname"], uses=["gshort"])
 calc("yrs", "Years active", "integer", "measure", "COUNTD([iyear])", "n#,##0", needs=["iyear"])
 calc("ctry", "Countries", "integer", "measure", "COUNTD([country_txt])", "n#,##0", needs=["country"])
 calc("grp", "Active groups", "integer", "measure", f"COUNTD(IF [gname] != {q('Unknown')} THEN [gname] END)", "n#,##0", needs=["gname"])
@@ -952,10 +952,11 @@ sheets["Group Profile"] = worksheet(
          tooltip([tt_run("Click a group in the heatmap or the dot plot to profile it", muted=True)])
          + label_runs(f"<run fontcolor='{ACCENT}' fontname='{FONT_X}' fontsize='9'>PROFILE    </run>"
                       f"<run fontcolor='{INK}' fontname='{FONT_B}' fontsize='14'><![CDATA[<{GP[0]}>]]></run>"
-                      f"<run fontcolor='{MUTED}' fontsize='10'>        Deaths </run><run fontcolor='{INK}' fontname='{FONT_B}' fontsize='14'><![CDATA[<{K}>]]></run>"
-                      f"<run fontcolor='{MUTED}' fontsize='10'>        Attacks </run><run fontcolor='{INK}' fontname='{FONT_B}' fontsize='14'><![CDATA[<{CNTREF}>]]></run>"
-                      f"<run fontcolor='{MUTED}' fontsize='10'>        Deaths per attack </run><run fontcolor='{INK}' fontname='{FONT_B}' fontsize='14'><![CDATA[<{DPA}>]]></run>"
-                      f"<run fontcolor='{MUTED}' fontsize='10'>        Years with attacks </run><run fontcolor='{INK}' fontname='{FONT_B}' fontsize='14'><![CDATA[<{R('yrs')}>]]></run>"),
+                      # numbers first, each followed by its label; a wider gap after the group name, whose weight matches the numbers
+                      + "".join(f"<run fontcolor='{INK}' fontname='{FONT_B}' fontsize='14'>{gap}<![CDATA[<{ref_}>]]></run>"
+                                f"<run fontcolor='{MUTED}' fontsize='10'> {lab_}{tail}</run>"
+                                for gap, ref_, lab_, tail in (("\u2003\u2003", K, "deaths", "\u2003\u2002"), ("", CNTREF, "attacks", "\u2003\u2002"),
+                                                              ("", DPA, "deaths per attack", "\u2003\u2002"), ("", R('yrs'), "years with attacks", "")))),
          labels=True, cull=False))
 
 for k_ in ("unka", "unkw", "unkat"):
@@ -1371,9 +1372,8 @@ z.append(sheet_zone("Who Headline", X0, Y_DEK, CW, 22))
 control_bar(z)
 PH = 64
 ix, iy, iw, ih = card(z, X0, Y_BODY, CW, PH)
-z.append(sheet_zone("Group Profile", ix, iy, iw - 320, ih))
-z.append(text(ix + iw - 300, iy + 4, 90, 16, run_("Deaths per year", MUTED, 8, FONT), bg=CARD))
-z.append(sheet_zone("Profile Trend", ix + iw - 200, iy, 200, ih))
+z.append(sheet_zone("Group Profile", ix, iy, iw - 180 - G, ih))
+z.append(sheet_zone("Profile Trend", ix + iw - 180, iy, 180, ih))
 HY = Y_BODY + PH + G
 HH = 292
 ix, iy, iw, ih = card(z, X0, HY, CW, HH, "Deaths per year, eight deadliest named groups",
