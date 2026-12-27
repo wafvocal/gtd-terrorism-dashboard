@@ -591,7 +591,7 @@ def text_sheet(name, ref, view_extra, calcs, cols=(), insts=(), size=11, color=P
     sheets[name] = worksheet(name, deps(cols, insts, calcs) + view_extra, st, p, bg=bg)
 
 
-def kpi(name, ref, label_parts, fmt, calcs=(), cols=(), insts=(), view_extra="", big=22, badge=None, inline=False):
+def kpi(name, ref, label_parts, fmt, calcs=(), cols=(), insts=(), view_extra="", big=22, badge=None, inline=False, valign="center"):
     """KPI tile; label_parts is [(text, emphasised)]: the emphasised words are what differs between tiles.
     badge: a KPI calc key whose _up, _dn and _nt calcs add a change line under the number."""
     # numbers first: the label follows in muted text, its distinguishing words in the bold face
@@ -609,7 +609,7 @@ def kpi(name, ref, label_parts, fmt, calcs=(), cols=(), insts=(), view_extra="",
              + label_runs(f"<run fontcolor='{INK}' fontname='{FONT_B}' fontsize='{big}'><![CDATA[<{ref}>]]>\u2009</run>" + lab if inline else
                           f"<run fontcolor='{INK}' fontname='{FONT_B}' fontsize='{big}'><![CDATA[<{ref}>]]></run>{NL}{lab}{badge_runs}"),
              labels=True, cull=False)
-    st = (f"<style-rule element='cell'><format attr='text-align' value='left' /><format attr='vertical-align' value='center' />"
+    st = (f"<style-rule element='cell'><format attr='text-align' value='left' /><format attr='vertical-align' value='{valign}' />"
           f"<format attr='text-format' field='{ref}' value='{fmt}' /></style-rule>")
     sheets[name] = worksheet(name, deps(cols, insts, calcs) + view_extra, st, p)
 
@@ -655,10 +655,10 @@ sheets["Region Legend"] = worksheet(
 text_sheet("Year Range", R("yrange"), "", ["yrange"], size=10, color=INK, bg=TB_BG)
 text_sheet("Year Note", R("ynote"), REGION, ["ynote", "inregion"], size=10, bg=CARD)
 text_sheet("Peak Note", R("pnote"), REGION, ["pnote", "inregion"], size=10, color=MUTED, bg=CARD)
-kpi("KPI Deaths", R("kd"), [("deaths", True)], "n#,##0", ["kd", "inregion"], view_extra=REGION, big=20, badge="kd")
-kpi("KPI Attacks", R("ka"), [("attacks", True)], "n#,##0", ["ka", "inregion"], view_extra=REGION, big=20, badge="ka")
-kpi("KPI Wounded", R("kw"), [("wounded", True)], "n#,##0", ["kw", "inregion"], view_extra=REGION, big=20, badge="kw")
-kpi("KPI Per Attack", R("kdpa"), [("deaths", False), (" per attack", True)], "n#,##0.00", ["kdpa", "inregion"], view_extra=REGION, big=20, badge="kdpa")
+kpi("KPI Deaths", R("kd"), [("deaths", True)], "n#,##0", ["kd", "inregion"], view_extra=REGION, big=24, valign='bottom', badge="kd")
+kpi("KPI Attacks", R("ka"), [("attacks", True)], "n#,##0", ["ka", "inregion"], view_extra=REGION, big=24, valign='bottom', badge="ka")
+kpi("KPI Wounded", R("kw"), [("wounded", True)], "n#,##0", ["kw", "inregion"], view_extra=REGION, big=24, valign='bottom', badge="kw")
+kpi("KPI Per Attack", R("kdpa"), [("deaths", False), (" per attack", True)], "n#,##0.00", ["kdpa", "inregion"], view_extra=REGION, big=24, valign='bottom', badge="kdpa")
 
 def spark(name, mark, ref, view_extra, calcs, cols, insts, tip_label, hint, color=None, colorby=None, size=None, bg=CARD, fmt="n#,##0"):
     """A peek chart: no axes, one measure by year, a tooltip that says where a click goes."""
@@ -841,9 +841,9 @@ sheets["Region Slope"] = worksheet(
     R("rgroup"), "")
 
 text_sheet("Where Headline", R("hl_where"), SCOPE + topn(CT, "none:country_txt:nk", 1), ["hl_where", "inscope"], ["country"], ["country"])
-kpi("KPI Where Deaths", K, [("deaths", True)], "n#,##0", ["inscope"], ["iyear", "nkill"], ["sumk"], SCOPE, big=18)
-kpi("KPI Where Attacks", CNTREF, [("attacks", True)], "n#,##0", ["inscope"], ["iyear", "obj"], ["cnt"], SCOPE, big=18)
-kpi("KPI Where Countries", R("ctry"), [("countries", True)], "n#,##0", ["inscope", "ctry"], ["iyear"], [], SCOPE, big=18)
+kpi("KPI Where Deaths", K, [("deaths", True)], "n#,##0", ["inscope"], ["iyear", "nkill"], ["sumk"], SCOPE, big=20)
+kpi("KPI Where Attacks", CNTREF, [("attacks", True)], "n#,##0", ["inscope"], ["iyear", "obj"], ["cnt"], SCOPE, big=20)
+kpi("KPI Where Countries", R("ctry"), [("countries", True)], "n#,##0", ["inscope", "ctry"], ["iyear"], [], SCOPE, big=20)
 
 # ===================== How =====================
 DPA = R("dpa")
@@ -893,9 +893,9 @@ sheets["Targets"] = worksheet(
     TG, R("tsh_d"))
 
 text_sheet("How Headline", R("hl_how"), SCOPE + topn(A, "none:attacktype1_txt:nk", 1), ["hl_how", "inscope"], ["attack"], ["attack"])
-kpi("KPI How Deaths", K, [("deaths", True)], "n#,##0", ["inscope"], ["iyear", "nkill"], ["sumk"], SCOPE, big=18)
-kpi("KPI How Attacks", CNTREF, [("attacks", True)], "n#,##0", ["inscope"], ["iyear", "obj"], ["cnt"], SCOPE, big=18)
-kpi("KPI How Per Attack", DPA, [("deaths", False), (" per attack", True)], "n#,##0.00", ["inscope", "dpa"], [], [], SCOPE, big=18)
+kpi("KPI How Deaths", K, [("deaths", True)], "n#,##0", ["inscope"], ["iyear", "nkill"], ["sumk"], SCOPE, big=24)
+kpi("KPI How Attacks", CNTREF, [("attacks", True)], "n#,##0", ["inscope"], ["iyear", "obj"], ["cnt"], SCOPE, big=24)
+kpi("KPI How Per Attack", DPA, [("deaths", False), (" per attack", True)], "n#,##0.00", ["inscope", "dpa"], [], [], SCOPE, big=24)
 
 # ===================== Who =====================
 sheets["Group Heatmap"] = worksheet(
@@ -1244,14 +1244,16 @@ def kpi_row(z, names, x, y, w, h=76, sparks=None, stack=False):
         ix, iy, iw, ih = cx + P, y + P, tw - 2 * P, h - 2 * P
         i = names.index(nm)
         if sparks and stack:
-            z.append(sheet_zone(nm, ix, iy, iw, 52))
-            z.append(sheet_zone(sparks[i][0], ix, iy + 52 + GI, iw, ih - 52 - GI))
+            z.append(sheet_zone(nm, ix, iy, iw, 60))
+            z.append(sheet_zone(sparks[i][0], ix, iy + 60 + GI, iw, ih - 60 - GI))
         elif sparks:
-            sw = iw * 45 // 100
+            sw = iw * 40 // 100
             z.append(sheet_zone(nm, ix, iy, iw - sw - 12, ih))
-            z.append(sheet_zone(sparks[i][0], ix + iw - sw, iy, sw, ih))
+            # the spark spans the text block's ink: its top meets the number's cap height, its baseline the last text line
+            st_, sb_ = 5, 4
+            z.append(sheet_zone(sparks[i][0], ix + iw - sw, iy + st_, sw, ih - st_ - sb_))
             if sparks[i][1]:
-                z.append(peek_button(ix + iw - sw, iy, sw, ih, sparks[i][1], sparks[i][2]))
+                z.append(peek_button(ix + iw - sw, iy + st_, sw, ih - st_ - sb_, sparks[i][1], sparks[i][2]))
         else:
             z.append(sheet_zone(nm, ix, iy, iw, ih))
 
@@ -1317,14 +1319,14 @@ z = nav("Where")
 z += header("Where", "Iraq and Afghanistan: 44% of all deaths since 2000")
 z.append(sheet_zone("Where Headline", X0, Y_DEK, CW, 22))
 control_bar(z)
-MW = 740
+MW = 700
 ix, iy, iw, ih = card(z, X0, Y_BODY, MW, Y_END - Y_BODY, "Deaths by country", "circle area = Rank by measure", live=True)
 z.append(sheet_zone("Deaths by Country", ix, iy, iw, ih))
 RX = X0 + MW + G
 RW = X1 - RX
 WHERE_SPARKS = [("Spark Where Deaths", None, ""), ("Spark Where Attacks", None, ""), ("Spark Where Countries", None, "")]
-kpi_row(z, ["KPI Where Deaths", "KPI Where Attacks", "KPI Where Countries"], RX, Y_BODY, RW, h=120, sparks=WHERE_SPARKS, stack=True)
-TY = Y_BODY + 120 + G
+kpi_row(z, ["KPI Where Deaths", "KPI Where Attacks", "KPI Where Countries"], RX, Y_BODY, RW, h=128, sparks=WHERE_SPARKS, stack=True)
+TY = Y_BODY + 128 + G
 RBW, SCW = 186, 136   # Rank by (3 x 62) and Total / Per million (2 x 68) tracks share the title row
 ix, iy, iw, ih = card(z, RX, TY, RW, 300, "Top 10", title_w=iw_ - RBW - SCW - 16 if (iw_ := RW - 2 * P) else None)
 track(z, ix + iw - RBW, TY + P, RBW, TITLE_H)
@@ -1346,13 +1348,13 @@ z += header("How", "Bombings drive 43% of deaths; hijackings are nearly 4x deadl
 z.append(sheet_zone("How Headline", X0, Y_DEK, CW, 22))
 control_bar(z)
 LW = 740
-SH = 372
+SH = 364
 ix, iy, iw, ih = card(z, X0, Y_BODY, LW, SH, "How often vs how deadly", "size = deaths, red = bombings", live=True)
 z.append(sheet_zone("Attack Lethality", ix, iy, iw, ih))
 KY = Y_BODY + SH + G
 HOW_SPARKS = [("Spark How Deaths", None, ""), ("Spark How Attacks", None, ""), ("Spark How Per Attack", None, "")]
-kpi_row(z, ["KPI How Deaths", "KPI How Attacks", "KPI How Per Attack"], X0, KY, LW, h=120, sparks=HOW_SPARKS, stack=True)
-WY = KY + 120 + G
+kpi_row(z, ["KPI How Deaths", "KPI How Attacks", "KPI How Per Attack"], X0, KY, LW, h=128, sparks=HOW_SPARKS, stack=True)
+WY = KY + 128 + G
 ix, iy, iw, ih = card(z, X0, WY, LW, Y_END - WY, "Deaths by weapon", "share of deaths")
 z.append(sheet_zone("Weapon Mix", ix, iy, iw, ih))
 RX = X0 + LW + G
