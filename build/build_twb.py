@@ -592,7 +592,7 @@ sheets["Deaths by Year"] = worksheet(
     "Deaths by Year",
     deps(["iyear", "nkill", "nwound"], ["year"], ["barm", "arrow", "ystr", "inregion", "avgm", "metric", "mtext"]) + REGION,
     hide_axis((MET, "rows")) + colormap(R("barm"), BARC)
-    + f"<style-rule element='label'><format attr='color' field='{Y}' value='{MUTED}' /><format attr='font-size' field='{Y}' value='9' /></style-rule>"
+    + f"<style-rule element='label'><format attr='color' field='{Y}' value='{MUTED}' /><format attr='font-size' field='{Y}' value='8' /><format attr='text-orientation' field='{Y}' value='0' /></style-rule>"
     + f"<style-rule element='refline'><format attr='fill-below' id='refline0' value='#2a2a28' /><format attr='line-visibility' value='off' /></style-rule>",
     pane("Bar", f"<color column='{R('barm')}' /><text column='{R('arrow')}' /><text column='{MET}' /><lod column='{R('ystr')}' /><lod column='{R('avgm')}' /><tooltip column='{R('mtext')}' />",
          f"<reference-line axis-column='{MET}' enable-instant-analytics='false' formula='average' id='refline0' "
@@ -707,7 +707,7 @@ def pill_sheet(name, dim_key, sel_calc, calcs, lod, tip, view_extra="", bg=TB_BG
              + "".join(f"<{'tooltip' if ':qk]' in x else 'lod'} column='{x}' />" for x in lod),
              tip + label_runs(f"<run fontcolor='{INK}' fontname='{FONT}' fontsize='9'><![CDATA[<{dim}>]]></run>"
                               + (f"{NL}<run fontcolor='{PALE}' fontname='{FONT}' fontsize='8'><![CDATA[<{co}>]]></run>" if co else "")),
-             size="1.75", labels=True, cull=False,
+             size="6", labels=True, cull=False,
              fmt="<format attr='text-align' value='center' /><format attr='vertical-align' value='center' />")
     st = (colormap(R(sel_calc), [("true", PILL_ON), ("false", PILL_OFF)]) + hide_axis((ONE, "rows"))
           + f"<style-rule element='label'><format attr='color' field='{dim}' value='{bg}' /><format attr='font-size' field='{dim}' value='1' /></style-rule>"
