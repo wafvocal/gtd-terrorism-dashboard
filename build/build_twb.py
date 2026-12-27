@@ -12,6 +12,7 @@ Data model (one event-level table, 139,872 rows, 2000 to 2020):
 
 Usage: python build_twb.py <original.twb> <output.twb>
 """
+import os
 import re
 import sys
 import uuid
@@ -23,8 +24,19 @@ OBJ = "gtd_cleaned_for_tableau.csv_9A8CBEF6E2D849B2A48290845157AF74"
 CNT = f"[__tableau_internal_object_id__].[cnt:{OBJ}:qk]"
 
 # ---------- palette and type ----------
-PAPER, CARD, INK, MUTED, GREY = "#121212", "#1b1b1a", "#f2efe9", "#8c8a85", "#55534f"
-ACCENT, HIGH, PALE, MID, RULE, DIM = "#d7263d", "#f2a07b", "#d8d4cc", "#6e6c68", "#2a2a28", "#34332f"
+# GTD_THEME=light builds the light pages; pack.sh builds both and merges the light pages into the dark workbook
+THEME = os.environ.get("GTD_THEME", "dark")
+LIGHT = THEME == "light"
+if LIGHT:
+    PAPER, CARD, INK, MUTED, GREY = "#f3f1ec", "#ffffff", "#1b1b1a", "#6b6964", "#c9c5bd"
+    ACCENT, HIGH, PALE, MID, RULE, DIM = "#d7263d", "#e8825a", "#4f4c48", "#9a978f", "#e4e1db", "#e6e3dd"
+    TRK, BAND, OUTL, MAPSTYLE, IMGP = "#ebe8e2", "#f1eee9", "#d9d5ce", "light", "l_"
+    HEAT = ("#f9ecea", "#d7263d", "#5c0d18")
+else:
+    PAPER, CARD, INK, MUTED, GREY = "#121212", "#1b1b1a", "#f2efe9", "#8c8a85", "#55534f"
+    ACCENT, HIGH, PALE, MID, RULE, DIM = "#d7263d", "#f2a07b", "#d8d4cc", "#6e6c68", "#2a2a28", "#34332f"
+    TRK, BAND, OUTL, MAPSTYLE, IMGP = "#262624", "#2a2a28", "#3a3936", "dark", ""
+    HEAT = ("#2b1a1c", "#d7263d", "#ffd7c2")
 TT_INK, TT_MUTED = "#1a1a1a", "#6b6966"
 FONT, FONT_B, FONT_X = "Tableau Book", "Tableau Semibold", "Tableau Bold"
 W_PX, H_PX = 1400, 960
@@ -33,7 +45,7 @@ DOWN, UP, LEFT = "\u25bc", "\u25b2", "\u25c0 "
 
 # ---------- grid: one outer margin, one gutter, one card padding ----------
 M, G, P = 40, 24, 20
-RAIL_X, RAIL_W, RAIL_H, SLOT, TOP = M, 68, 440, 64, 16
+RAIL_X, RAIL_W, RAIL_H, SLOT, TOP = M, 68, 512, 64, 16
 RAIL_Y = (H_PX - RAIL_H) // 2
 X0 = RAIL_X + RAIL_W + G
 X1 = W_PX - M
@@ -507,7 +519,7 @@ def ds_palette():
     return ("<style><style-rule element='mark'>" + enc("civ", BOOL) + enc("bomb", BOOL) + enc("top4", BOOL)
             + enc("rgroup", REG) + enc("wgroup", WPN) + enc("pickc", REG + [(q("Not selected"), DIM)])
             + enc("barc", BARC) + enc("barm", BARC) + enc("inyears", YRS)
-            + "".join(enc(k_, [("true", ACCENT), ("false", "#262624")]) for k_ in ("allsel", "allysel", "pickstate", "ranksel", "ovsel", "scalesel"))
+            + "".join(enc(k_, [("true", ACCENT), ("false", TRK)]) for k_ in ("allsel", "allysel", "pickstate", "ranksel", "ovsel", "scalesel"))
 
             + "<encoding attr='color' field='[:Measure Names]' type='palette'>"
             + "".join(f"<map to='{col}'><bucket>&quot;{R(c)}&quot;</bucket></map>" for c, col in (("unka100", MUTED), ("unkw100", PALE), ("unkat100", HIGH))) + "</encoding>"
@@ -544,7 +556,7 @@ def year_axis(field, spacing=5, lo="1999.5", hi="2020.5"):
             f"<format attr='title' field='{field}' scope='cols' value='' /><format attr='text-format' field='{field}' value='0' />")
 
 
-ROWGRID = "<style-rule element='gridline'><format attr='line-visibility' scope='rows' value='on' /><format attr='stroke-color' scope='rows' value='#262624' /></style-rule>"
+ROWGRID = f"<style-rule element='gridline'><format attr='line-visibility' scope='rows' value='on' /><format attr='stroke-color' scope='rows' value='{TRK}' /></style-rule>"
 
 sheets = {}
 Y, K, YQ, W_ = f("none:iyear:ok"), f("sum:nkill:qk"), f("none:iyear:qk"), f("sum:nwound:qk")
@@ -593,7 +605,7 @@ sheets["Deaths by Year"] = worksheet(
     deps(["iyear", "nkill", "nwound"], ["year"], ["barm", "arrow", "ystr", "inregion", "avgm", "metric", "mtext"]) + REGION,
     hide_axis((MET, "rows")) + colormap(R("barm"), BARC)
     + f"<style-rule element='label'><format attr='color' field='{Y}' value='{MUTED}' /><format attr='font-size' field='{Y}' value='8' /><format attr='text-orientation' field='{Y}' value='0' /></style-rule>"
-    + f"<style-rule element='refline'><format attr='fill-below' id='refline0' value='#2a2a28' /><format attr='line-visibility' value='off' /></style-rule>",
+    + f"<style-rule element='refline'><format attr='fill-below' id='refline0' value='{BAND}' /><format attr='line-visibility' value='off' /></style-rule>",
     pane("Bar", f"<color column='{R('barm')}' /><text column='{R('arrow')}' /><text column='{MET}' /><lod column='{R('ystr')}' /><lod column='{R('avgm')}' /><tooltip column='{R('mtext')}' />",
          f"<reference-line axis-column='{MET}' enable-instant-analytics='false' formula='average' id='refline0' "
          f"fill-below='true' label-type='none' scope='per-table' value-column='{R('avgm')}' z-order='0' />"
@@ -665,7 +677,7 @@ sheets["Glance Regions"] = worksheet(
     "", K)
 sheets["Glance Map"] = worksheet(
     "Glance Map", "<mapsources><mapsource name='Tableau' /></mapsources>" + deps(["iyear", "nkill", "country"], ["sumk", "country"]),
-    "<style-rule element='map'><format attr='washout' value='0' /><format attr='map-style' value='dark' /></style-rule>"
+    f"<style-rule element='map'><format attr='washout' value='0' /><format attr='map-style' value='{MAPSTYLE}' /></style-rule>"
     "<style-rule element='map-layer'><format attr='enabled' id='tab_coastline' value='false' /></style-rule>"
     "<style-rule element='table'><format attr='show-null-value-warning' value='false' /></style-rule>",
     f"""<pane selection-relaxation-option='selection-relaxation-allow'><view><breakdown value='off' /></view>
@@ -690,7 +702,7 @@ for nm_, dim_ in (("Country Trend", "country"), ("Group Trend", "gname")):
 VIT = lambda sheet: (f"<run>Æ&#10;&lt;Sheet name=&quot;{sheet}&quot; maxwidth=&quot;320&quot; maxheight=&quot;160&quot; "
                      f"filter=&quot;&lt;All Fields&gt;&quot;&gt;</run>")
 
-PILL_ON, PILL_OFF = ACCENT, "#262624"
+PILL_ON, PILL_OFF = ACCENT, TRK
 TRACK = PILL_OFF        # segmented control: inactive options blend into one track
 
 
@@ -764,7 +776,7 @@ FILTER_HINT = HINT_ROW("Click to filter the totals on this page")
 sheets["Deaths by Country"] = worksheet(
     "Deaths by Country",
     "<mapsources><mapsource name='Tableau' /></mapsources>" + deps(["iyear", "nkill", "country"], ["sumk", "country"], ["inscope", "maplab", "metric", "mtext"]) + SCOPE,
-    "<style-rule element='map'><format attr='washout' value='0' /><format attr='map-style' value='dark' /></style-rule>"
+    f"<style-rule element='map'><format attr='washout' value='0' /><format attr='map-style' value='{MAPSTYLE}' /></style-rule>"
     "<style-rule element='map-layer'><format attr='enabled' id='tab_coastline' value='false' /></style-rule>"
     "<style-rule element='table'><format attr='show-null-value-warning' value='false' /></style-rule>",
     f"""<pane selection-relaxation-option='selection-relaxation-allow'><view><breakdown value='off' /></view>
@@ -838,8 +850,8 @@ sheets["Weapon Mix"] = worksheet(
     pane("Bar", f"<color column='{WG}' /><text column='{WG}' /><text column='{WS}' />",
          tooltip([tt_field(WG)], [tt_field(WS), tt_run(" of deaths", muted=True)], [tt_field(K), tt_run(" deaths", muted=True)],
                  HINT_ROW("Click to filter attack types, targets and totals"))
-         + label_runs(f"<run fontcolor='{PAPER}' fontname='{FONT_B}' fontsize='9'><![CDATA[<{WG}>]]></run>"
-                      f"<run fontcolor='{PAPER}' fontsize='9'>  <![CDATA[<{WS}>]]></run>"),
+         + label_runs(f"<run fontcolor='#121212' fontname='{FONT_B}' fontsize='9'><![CDATA[<{WG}>]]></run>"
+                      f"<run fontcolor='#121212' fontsize='9'>  <![CDATA[<{WS}>]]></run>"),
          size="1.0", labels=True, cull=True),
     "", WS)
 
@@ -872,9 +884,9 @@ sheets["Group Heatmap"] = worksheet(
     deps(["iyear", "nkill", "gname"], ["year", "sumk", "gname"], ["inscope", "peakmark", "gshort"]) + SCOPE + topn(GN, "none:gname:nk", 8, NAMED)
     + f"<computed-sort column='{GS}' direction='DESC' using='{K}' />",
     ink_header(GS, 220)
-    + f"<style-rule element='label'><format attr='color' field='{Y}' value='{MUTED}' /><format attr='font-size' field='{Y}' value='8' /></style-rule>"
+    + f"<style-rule element='label'><format attr='color' field='{Y}' value='{MUTED}' /><format attr='font-size' field='{Y}' value='8' /><format attr='text-orientation' field='{Y}' value='0' /></style-rule>"
       f"<style-rule element='mark'><encoding attr='color' field='{K}' type='custom-interpolated'>"
-      f"<color-palette custom='true' name='' type='ordered-sequential'><color>#2b1a1c</color><color>{ACCENT}</color><color>#ffd7c2</color></color-palette>"
+      f"<color-palette custom='true' name='' type='ordered-sequential'><color>{HEAT[0]}</color><color>{HEAT[1]}</color><color>{HEAT[2]}</color></color-palette>"
       f"</encoding></style-rule>"
       f"<style-rule element='table-div'><format attr='stroke-color' scope='rows' value='{CARD}' /><format attr='stroke-size' scope='rows' value='2' />"
       f"<format attr='line-visibility' scope='rows' value='on' /><format attr='stroke-color' scope='cols' value='{CARD}' />"
@@ -942,7 +954,8 @@ sheets["Data Completeness"] = worksheet(
     f"<style-rule element='axis'><format attr='title' field='{MV}' scope='rows' value='' /><format attr='text-format' field='{MV}' value='p0%' />"
     + "".join(f"<format attr='text-format' field='{R(c)}' scope='rows' value='p0%' />" for c, _, _ in CMP)
     + year_axis(YQ, 10, "2000", "2020") + "</style-rule>" + ROWGRID
-    + f"<style-rule element='cell'><format attr='text-format' field='{MV}' value='p0%' /></style-rule>",
+    + f"<style-rule element='cell'><format attr='text-format' field='{MV}' value='p0%' /></style-rule>"
+    + colormap(MN, [(f"&quot;{R(c)}&quot;", col) for c, col in (("unka100", MUTED), ("unkw100", PALE), ("unkat100", HIGH))]),
     pane("Line", f"<color column='{MN}' />",
          tooltip([tt_field(YQ, True)], [tt_field(MV), tt_run("% of events coded unknown", muted=True)], [tt_field(MN, False, True)]), size="0.6"),
     MV, YQ)
@@ -1008,12 +1021,18 @@ def card(z, x, y, w, h, title=None, sub=None, live=False, title_w=None, lead=Non
 
 
 PAGES = ["Overview", "Where", "How", "Who", "Notes"]
-WIN = {p: uid() for p in PAGES}
-DASH_ID = {p: uid() for p in PAGES}
+def tid(kind, theme, p):
+    return "{" + str(uuid.uuid5(uuid.NAMESPACE_URL, f"gtd/{theme}/{kind}/{p}")).upper() + "}"
+
+
+OTHER = "dark" if LIGHT else "light"
+WIN = {p: tid("win", THEME, p) for p in PAGES}
+OTHER_WIN = {p: tid("win", OTHER, p) for p in PAGES}
+DASH_ID = {p: tid("dash", THEME, p) for p in PAGES}
 HINT = {"Overview": "The story at a glance", "Where": "Countries and regions", "How": "Attack types, weapons, targets",
         "Who": "Perpetrator groups", "Notes": "About, data dictionary, method"}
 SLOTS = {"Overview": TOP, "Where": TOP + SLOT, "How": TOP + 2 * SLOT, "Who": TOP + 3 * SLOT,
-         "Notes": TOP + 4 * SLOT + 24, "PDF": TOP + 5 * SLOT + 24}
+         "Notes": TOP + 4 * SLOT + 24, "PDF": TOP + 5 * SLOT + 24, "Theme": TOP + 6 * SLOT + 36}
 
 
 def text_button(x, y, w, h, page, caption, fg, bg, size=10, border=None):
@@ -1030,7 +1049,7 @@ def text_button(x, y, w, h, page, caption, fg, bg, size=10, border=None):
 def icon_button(x, y, s, page, on):
     return zone(x, y, s, s,
                 f"type-v2='dashboard-object'><button action='tabdoc:goto-sheet window-id=&quot;{WIN[page]}&quot;'>"
-                f"<button-visual-state><image-path>Image/nav_{page.lower()}_{'on' if on else 'off'}.png</image-path>"
+                f"<button-visual-state><image-path>Image/{IMGP}nav_{page.lower()}_{'on' if on else 'off'}.png</image-path>"
                 f"<tooltip-text>{page}: {HINT[page]}</tooltip-text></button-visual-state></button>"
                 f"<zone-style><format attr='margin' value='0' /></zone-style></zone>")
 
@@ -1048,19 +1067,30 @@ def pdf_button(x, y, s, page):
                 f"type-v2='dashboard-object'><button action='' button-click-action-metadata='pdf'>"
                 f"<export-button-action>tabdoc:abstract-dashboard-button-export-wrapper dashboard-button-export-type=&quot;pdf&quot; "
                 f"dashboarddoc-id=&quot;{DASH_ID[page]}&quot;</export-button-action>"
-                f"<button-visual-state><image-path>Image/nav_pdf_off.png</image-path><tooltip-text>Download this page as a PDF</tooltip-text>"
+                f"<button-visual-state><image-path>Image/{IMGP}nav_pdf_off.png</image-path><tooltip-text>Download this page as a PDF</tooltip-text>"
                 f"</button-visual-state></button><zone-style><format attr='margin' value='0' /></zone-style></zone>")
+
+
+def theme_button(x, y, s, page):
+    """Sun on dark pages, moon on light pages: opens the same page in the other theme."""
+    tip = "Switch to the light theme" if not LIGHT else "Switch to the dark theme"
+    return zone(x, y, s, s,
+                f"type-v2='dashboard-object'><button action='tabdoc:goto-sheet window-id=&quot;{OTHER_WIN[page]}&quot;'>"
+                f"<button-visual-state><image-path>Image/{IMGP}nav_theme.png</image-path><tooltip-text>{tip}</tooltip-text></button-visual-state></button>"
+                f"<zone-style><format attr='margin' value='0' /></zone-style></zone>")
 
 
 def nav(active):
     z = [ctext(RAIL_X, M, RAIL_W, 18, "GTD", INK, FONT_X, 12), ctext(RAIL_X, M + 18, RAIL_W, 14, "2000 to 2020", MUTED, FONT, 7)]
     z.append(zone(RAIL_X, RAIL_Y, RAIL_W, RAIL_H,
-                  f"is-scaled='1' param='Image/rail_{active.lower()}.png' type-v2='bitmap'><zone-style><format attr='margin' value='0' /></zone-style></zone>"))
+                  f"is-scaled='1' param='Image/{IMGP}rail_{active.lower()}.png' type-v2='bitmap'><zone-style><format attr='margin' value='0' /></zone-style></zone>"))
     for p, off in SLOTS.items():
         y = RAIL_Y + off
         ix = RAIL_X + (RAIL_W - 26) // 2
-        z.append(pdf_button(ix, y + 11, 26, active) if p == "PDF" else icon_button(ix, y + 11, 26, p, p == active))
-        z.append(ctext(RAIL_X, y + 42, RAIL_W, 14, p, INK if p == active else MUTED, FONT_B if p == active else FONT))
+        z.append(pdf_button(ix, y + 11, 26, active) if p == "PDF" else theme_button(ix, y + 11, 26, active) if p == "Theme"
+                 else icon_button(ix, y + 11, 26, p, p == active))
+        lab = ("Dark" if LIGHT else "Light") if p == "Theme" else p
+        z.append(ctext(RAIL_X, y + 42, RAIL_W, 14, lab, INK if p == active else MUTED, FONT_B if p == active else FONT))
     return z
 
 
@@ -1092,7 +1122,7 @@ def control_bar(z):
     inactive options blend into the track and only the active option is filled red."""
     h, sh, sw = 56, 24, 124
     sy = Y_BAR + (h - sh) // 2
-    z.append(outline(X0, Y_BAR, CW, h, TB_BG, "#3a3936"))
+    z.append(outline(X0, Y_BAR, CW, h, TB_BG, OUTL))
     z.append(text(X0 + P, sy + 4, 56, 16, run_("REGION", ACCENT, 8, FONT_X), bg=TB_BG))
     x = X0 + P + 64
     track(z, x, sy, 5 * sw, sh)
@@ -1280,7 +1310,7 @@ z.append(text(X0, Y_DEK, CW - C3 - G, 22, run_("What it covers, where the data c
 C3 = (CW - 2 * G) // 3
 # version card in the header's empty right side
 ix, iy, iw, ih = card(z, X0 + 2 * (C3 + G), Y_TITLE, C3, Y_BAR - G - Y_TITLE)
-z.append(text(ix, iy + 2, iw, 46, run_("VERSION 13, DECEMBER 2026", ACCENT, 8, FONT_X) + NL
+z.append(text(ix, iy + 2, iw, 46, run_("VERSION 14, DECEMBER 2026", ACCENT, 8, FONT_X) + NL
               + run_("Individual project by Welch Allyn Vocal", INK, 10, FONT_B) + NL
               + run_("github.com/wafvocal/gtd-terrorism-dashboard", MUTED, 9, FONT), bg=CARD))
 R1H = 196
@@ -1290,7 +1320,7 @@ rows = [
     ("Questions it answers", ["When were attacks deadliest, and where did the toll move?",
                               "Which countries, attack types, weapons and targets account for the deaths?",
                               "Which groups were responsible, and how many deaths are unattributed?"]),
-    ("How to use", ["The icons on the left switch pages; the download icon saves a PDF.",
+    ("How to use", ["Icons on the left switch pages and the dark or light theme; the download icon saves a PDF.",
                     "Region and year controls apply to Where, How and Who; All resets them. Click a chart to filter the rest of its page.",
                     "Small charts open the page with the full chart."]),
 ]
@@ -1443,6 +1473,67 @@ windows = ("<windows source-height='30'>" + "".join(dwin(p) for p in PAGES[1:] +
            + "".join(f"<window class='worksheet' hidden='true' maximized='true' name='{n}'>{CARDS}<simple-id uuid='{uid()}' /></window>" for n in sheets)
            + "</windows>")
 
+# ===================== light pages =====================
+# The light build is a whole second set of sheets and dashboards with the same data source. Its sheets, dashboards,
+# actions and windows are renamed with a " (light)" suffix and added to this workbook.
+LIGHT_SRC = os.environ.get("GTD_MERGE_LIGHT")
+SUFFIX = " (light)"
+
+
+def light_parts(path):
+    x = open(path, encoding="utf-8").read()
+    names = set(re.findall(r"<worksheet name='([^']*)'", x)) | set(re.findall(r"<dashboard name='([^']*)'", x))
+    sec = lambda tag: re.search(rf"<{tag}(?: [^>]*)?>(.*)</{tag}>", x, re.S).group(1)
+    parts = {t: sec(t) for t in ("actions", "worksheets", "dashboards", "windows")}
+    alt = "|".join(re.escape(n) for n in sorted(names, key=len, reverse=True))
+    def ren(t):
+        t = re.sub(rf"\b(name|worksheet|dashboard)='({alt})'", lambda m: f"{m.group(1)}='{m.group(2)}{SUFFIX}'", t)
+        t = re.sub(rf"(<param name='target' value=')({alt})'", lambda m: f"{m.group(1)}{m.group(2)}{SUFFIX}'", t)
+        t = re.sub(r"(<param name='exclude' value=')([^']*)'",
+                   lambda m: m.group(1) + ",".join(v + SUFFIX if v in names else v for v in m.group(2).split(",")) + "'", t)
+        t = re.sub(rf"(Sheet name=&quot;)({alt})(&quot;)", lambda m: f"{m.group(1)}{m.group(2)}{SUFFIX}{m.group(3)}", t)
+        return t.replace("[Action_rb_", "[Action_rb_L_")
+    parts = {k: ren(v) for k, v in parts.items()}
+    # Tableau colours a field from the data source palette, whatever a sheet says, so the light sheets colour by
+    # copies of the palette fields (key_l) that carry the light colours. Formulas keep pointing at the originals.
+    pal_re = re.compile(rf"Calculation_rb_({'|'.join(PAL_KEYS)})(?=[\]:])")
+    cap_re = re.compile(rf"(<column caption=\")([^\"]*)(\"[^>]*name='\[Calculation_rb_(?:{'|'.join(PAL_KEYS)})_l\]')")
+    def recol(t):
+        bits = re.split(r"(formula='[^']*')", t)
+        t = "".join(b.replace(LOD_OLD, LOD_NEW) if b.startswith("formula='") else pal_re.sub(r"Calculation_rb_\1_l", b) for b in bits)
+        return cap_re.sub(lambda m: m.group(1) + m.group(2) + SUFFIX + m.group(3), t)
+    parts = {k: recol(v) for k, v in parts.items()}
+    dsx = x[x.index("<datasources>"): x.index("</datasources>")]
+    pal = re.search(r"<style><style-rule element='mark'>(.*?)</style-rule></style>", dsx, re.S).group(1)
+    parts["palette"] = pal_re.sub(r"Calculation_rb_\1_l", pal).replace("<encoding attr='color' field='[:Measure Names]' type='palette'>",
+                                                                       "<encoding attr='color' field='[:Measure Names]' type='palette'>", 1)
+    return parts
+
+
+PAL_KEYS = ["civ", "bomb", "top4", "rgroup", "wgroup", "pickc", "barc", "barm", "inyears", "allsel", "allysel", "pickstate",
+            "ranksel", "ovsel", "scalesel", "tdead", "unka100", "unkw100", "unkat100", "wshare"]
+# wshare's EXCLUDE must name the field the light sheet actually uses, or every weapon reads 100%
+LOD_OLD, LOD_NEW = "EXCLUDE [Calculation_rb_wgroup]", "EXCLUDE [Calculation_rb_wgroup_l]"
+
+
+if LIGHT_SRC:
+    L = light_parts(LIGHT_SRC)
+    # the schema wants every <action> before the first <edit-parameter-action>
+    la = re.findall(r"<action .*?</action>", L["actions"], re.S)
+    lp = re.findall(r"<edit-parameter-action .*?</edit-parameter-action>", L["actions"], re.S)
+    assert len(la) + len(lp) == L["actions"].count("caption=")
+    k = actions.index("<edit-parameter-action ")
+    actions = actions[:k] + "".join(la) + actions[k:].replace("</actions>", "".join(lp) + "</actions>")
+    dash = dash.replace("</dashboards>", L["dashboards"] + "</dashboards>")
+    # light windows first, so the workbook still opens on the dark Overview (the last window)
+    windows = windows.replace("<windows source-height='30'>", "<windows source-height='30'>" + L["windows"], 1)
+    LIGHT_SHEETS = L["worksheets"]
+    for k in PAL_KEYS:
+        C[k + "_l"] = dict(C[k], caption=C[k]["caption"] + SUFFIX, formula=C[k]["formula"].replace(LOD_OLD, LOD_NEW))
+    PAL_EXTRA = L["palette"]
+else:
+    LIGHT_SHEETS = PAL_EXTRA = ""
+
 # ===================== assemble =====================
 src = open(SRC, encoding="utf-8").read()
 head = src[: src.index("<datasources>")]
@@ -1456,7 +1547,7 @@ ds = re.sub(r"directory='[^']*'", "directory='data'", ds)   # no local machine p
 ds = re.sub(r"<datasource hasconnection='false' inline='true' name='Parameters'.*?</datasource>",
             "<datasource hasconnection='false' inline='true' name='Parameters' version='18.1'><aliases enabled='yes' />"
             + "".join(param_col(p) for p in PARAMS) + "</datasource>", ds, count=1, flags=re.S)
-ds = re.sub(r"<style>\s*<style-rule element='mark'>.*?</style>", ds_palette(), ds, count=1, flags=re.S)
+ds = re.sub(r"<style>\s*<style-rule element='mark'>.*?</style>", ds_palette().replace("</style-rule></style>", PAL_EXTRA + "</style-rule></style>"), ds, count=1, flags=re.S)
 for old, new in [
     ("<column caption='Year' datatype='integer' name='[iyear]' role='measure' type='quantitative' />", COLS["iyear"]),
     ("<column caption='Number of Fatalities' datatype='real' name='[nkill]' role='measure' type='quantitative' />", COLS["nkill"]),
@@ -1475,6 +1566,6 @@ ds = ds.replace(anchor, COLS["weapon"] + "".join(calc_col(k) for k in C)
                 + "".join(calc_inst(k) for k in C if C[k]["role"] == "dimension") + INST["gname"], 1)
 mapsrc = "<mapsources><mapsource name='Tableau' /></mapsources>"
 
-out = head + ds + mapsrc + actions + "<worksheets>" + "".join(sheets.values()) + "</worksheets>" + dash + windows + "</workbook>\n"
+out = head + ds + mapsrc + actions + "<worksheets>" + "".join(sheets.values()) + LIGHT_SHEETS + "</worksheets>" + dash + windows + "</workbook>\n"
 open(OUT, "w", encoding="utf-8").write(out)
 print("wrote", OUT, len(out), "sheets", len(sheets), "calcs", len(C))
