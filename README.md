@@ -1,6 +1,6 @@
 # Global terrorism, 2000 to 2020: a Tableau dashboard
 
-A five-page Tableau dashboard on who dies in terrorist attacks, where and how, built from 139,872 events in the Global Terrorism Database. It began as an individual project for a second-year data visualization course in March 2026 and was rebuilt in December 2026. **[View it live on Tableau Public](https://public.tableau.com/app/profile/welch.allyn.vocal/viz/GlobalTerrorismDashboard2000-2020/Overview).**
+A five-page Tableau dashboard on who dies in terrorist attacks, where and how they died, built from 139,872 events in the Global Terrorism Database. It began as an individual project for a second-year data visualization course in March 2026 and was rebuilt in December 2026. **[View it live on Tableau Public](https://public.tableau.com/app/profile/welch.allyn.vocal/viz/GlobalTerrorismDashboard2000-2020/Overview).**
 
 This repository holds the rebuilt workbook, the code that generates it, the processing notebook, the course paper with corrections, and the full version history.
 
