@@ -30,11 +30,14 @@ def zones(body):
             name_ = rest.split("shape_")[1].split("'")[0]
             if name_.endswith("_whole.png"):
                 out.append(dict(kind="track", x=x, y=y, w=w, h=h, label=""))
-            elif name_.endswith("_top.png"):
+            elif name_.endswith("_top.png") or name_.endswith("_tl.png"):
+                # a rounded card: its top-left corner image is named with the card's full size
                 cw, ch = map(int, name_.split("_")[0].split("x"))
-                kind = "card" if name_.endswith("_1_top.png") else "track"
+                kind = "card" if name_.endswith("_1_tl.png") or name_.endswith("_1_top.png") else "track"
                 out.append(dict(kind=kind, x=x, y=y, w=cw, h=ch, label=""))
             continue
+        if "type-v2='bitmap'" in rest and ("corner_" in rest or "shadow_" in rest):
+            continue                        # the other corners and the shadow strip belong to the card above
         overlay = "dashboard-object" in rest and inner.split("</zone>")[0].count("clear.png</image-path>") > 0
         if "type-v2='empty'" in rest or "clear.png" in rest or overlay:
             continue                        # rules, blockers and invisible overlay buttons carry no content
@@ -106,8 +109,11 @@ def audit(path, show_all=False):
                         bad.append(f"{k['kind']} '{k['label']}' {side} inset {v}")
             # spacing between elements: at least GAP apart, unless one sits on the other's track
             real = [k for k in kids if k["kind"] != "track"]
+            tracks = [k for k in kids if k["kind"] == "track"]
             for i1, a1 in enumerate(real):
                 for a2 in real[i1 + 1:]:
+                    if any(inside(a1, t_) and inside(a2, t_) for t_ in tracks):
+                        continue                # segments of one control share a track and touch by design
                     hov = min(a1["x"] + a1["w"], a2["x"] + a2["w"]) - max(a1["x"], a2["x"])
                     vov = min(a1["y"] + a1["h"], a2["y"] + a2["h"]) - max(a1["y"], a2["y"])
                     if hov > 0 and vov > 0:

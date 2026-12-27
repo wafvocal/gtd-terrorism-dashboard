@@ -62,7 +62,7 @@ RAIL_X, RAIL_W, SLOT, TOP = M, 68, 64, 16
 X0 = RAIL_X + RAIL_W + G
 X1 = W_PX - M
 CW = X1 - X0
-Y_TITLE, Y_DEK, Y_BAR, Y_BODY = M, 102, 146, 226
+Y_TITLE, Y_DEK, Y_BAR, Y_BODY = M, 102, 146, 234
 Y_END = H_PX - M - 40
 RAIL_Y, RAIL_H = M, Y_END - M     # the rail runs the full content height, top margin to the last card
 Y_FOOT = H_PX - M - 16
@@ -499,7 +499,7 @@ def tt_field(ref, bold=True, muted=False, size=10):
 
 
 TT_VAL = "#b3172b"
-TB_BG = PAPER          # the filter toolbar sits on the page colour, outlined, so it reads as a control strip, not a card
+TB_BG = CARD           # the filter toolbar is a card like the others, so its labels sit on the card colour
 
 
 def tooltip(*lines):
@@ -977,8 +977,8 @@ sheets["Data Completeness"] = worksheet(
          tooltip([tt_field(YQ, True)], [tt_field(MV), tt_run("% of events coded unknown", muted=True)], [tt_field(MN, False, True)]), size="0.6"),
     MV, YQ)
 
-kpi("KPI Unattributed Deaths", R("unk"), [("of ", False), ("deaths", True)], "p0.0%", ["unk", "inscope"], [], [], SCOPE, 22, inline=True)
-kpi("KPI Unattributed Attacks", R("unka"), [("of ", False), ("attacks", True)], "p0.0%", ["unka", "inscope"], [], [], SCOPE, 22, inline=True)
+kpi("KPI Unattributed Deaths", R("unk"), [("of ", False), ("deaths", True)], "p0.0%", ["unk", "inscope"], [], [], SCOPE, 28, inline=True)
+kpi("KPI Unattributed Attacks", R("unka"), [("of ", False), ("attacks", True)], "p0.0%", ["unka", "inscope"], [], [], SCOPE, 28, inline=True)
 
 
 # ===================== dashboard zones =====================
@@ -1000,7 +1000,7 @@ NO_SELECT = ("Region Slope", "KPI ", "Group Profile", "Where Headline", "How Hea
 def sheet_zone(name, x, y, w, h):
     z_ = zone(x, y, w, h, f"name='{name}' show-title='false'><zone-style><format attr='margin' value='0' /></zone-style></zone>")
     if name.startswith(NO_SELECT):
-        z_ += zone(x, y, w, h, "is-scaled='1' param='Image/clear.png' type-v2='bitmap'><zone-style><format attr='margin' value='0' /></zone-style></zone>")
+        z_ += zone(x, y, w, h, "is-scaled='1' param='Image/clear.png' type-v2='bitmap'><zone-style><format attr='margin' value='0' /><format attr='padding' value='0' /></zone-style></zone>")
     return z_
 
 
@@ -1014,22 +1014,28 @@ def box(x, y, w, h, color):
 # scales a dashboard unevenly, so only thin bands are images: they can drift by under a pixel, a whole card by 12.
 PNGS = {}
 SHADOW = 8            # shadow below a card, px
+BAND_PAD = 0          # band images stay opaque to their edge: Tableau composites image transparency onto the page colour, not onto the zones underneath
 
 
 def rbox(x, y, w, h, fill, r, edge=None, shadow=False):
     tag = f"{w}x{h}_{fill[1:]}_{r}_{(edge or 'none').lstrip('#')}_{int(shadow)}"
     sh = SHADOW if shadow else 0
     top, bot = f"{IMGP}shape_{tag}_top.png", f"{IMGP}shape_{tag}_bot.png"
-    PNGS[top] = (w, r, fill, r, edge, False, "top")
-    PNGS[bot] = (w, r + sh, fill, r, edge, shadow, "bot")
+    T = BAND_PAD
+    PNGS[top] = (w, r + T, fill, r, edge, False, "top")
+    PNGS[bot] = (w, T + r + sh, fill, r, edge, shadow, "bot")
     img = lambda zx, zy, zw, zh, key: zone(zx, zy, zw, zh, f"is-scaled='1' param='Image/{key}' type-v2='bitmap'><zone-style><format attr='margin' value='0' /></zone-style></zone>")
     # the body sits under the bands and reaches 3 px into each: the bands' softened edge rows then fall on the
     # same colour instead of the page (a hairline seam). Nothing is layered over an image: that distorts it.
+    # body as a cross under the bands: the centre column runs the full height (no edge anywhere inside the card), the
+    # side strips stop 3 px inside each band, where a 12 px corner is within half a pixel of straight (corners stay round)
     o = 3
-    out = box(x, y + r - o, w, h - 2 * r + 2 * o, fill)
+    out = box(x + r, y, w - 2 * r, h, fill) + box(x, y + r - o, w, h - 2 * r + 2 * o, fill)
     if edge:
         out += box(x, y + r - o, 1, h - 2 * r + 2 * o, edge) + box(x + w - 1, y + r - o, 1, h - 2 * r + 2 * o, edge)
-    return out + img(x, y, w, r, top) + img(x, y + h - r, w, r + sh, bot)
+    # band images meet the body edge to edge. At 1:1 (Tableau Public shows the fixed 1400 x 960 page at its size) the
+    # edge lands on a whole pixel; under fractional scaling Tableau can soften that row against the page colour.
+    return out + img(x, y, w, r + T, top) + img(x, y + h - r - T, w, T + r + sh, bot)
 
 
 def rimg(x, y, w, h, fill, r):
@@ -1037,7 +1043,7 @@ def rimg(x, y, w, h, fill, r):
     under a pixel at this size. Layering a sheet over a band image breaks the sheet, so tracks stay whole."""
     key = f"{IMGP}shape_{w}x{h}_{fill[1:]}_{r}_none_0_whole.png"
     PNGS[key] = (w, h, fill, r, None, False, "whole")
-    return zone(x, y, w, h, f"is-scaled='1' param='Image/{key}' type-v2='bitmap'><zone-style><format attr='margin' value='0' /></zone-style></zone>")
+    return zone(x, y, w, h, f"is-scaled='1' param='Image/{key}' type-v2='bitmap'><zone-style><format attr='margin' value='0' /><format attr='padding' value='0' /></zone-style></zone>")
 
 
 def write_pngs(folder):
@@ -1046,21 +1052,28 @@ def write_pngs(folder):
     K2 = 2
     for key, (w, bh, fill, r, edge, shadow, part) in PNGS.items():
         if part == "whole":
-            im = Image.new("RGBA", (w * K2, bh * K2), (0, 0, 0, 0))
+            # tracks always sit on a card, and image transparency shows the page colour, so the corners are card-coloured
+            im = Image.new("RGBA", (w * K2, bh * K2), hexrgb(CARD))
             ImageDraw.Draw(im).rounded_rectangle([0, 0, w * K2 - 1, bh * K2 - 1], radius=r * K2, fill=hexrgb(fill))
             im.save(os.path.join(folder, key))
             continue
         # draw a short card (2r tall) with its shadow, then keep the band this image is for
         H = (2 * r + SHADOW) * K2
-        im = Image.new("RGBA", (w * K2, H), (0, 0, 0, 0))
+        # transparent pixels carry the card colour, so scaling blends edges towards the card, not towards black
+        im = Image.new("RGBA", (w * K2, H), hexrgb(fill, 0))
         if shadow:
             sh = Image.new("RGBA", (w * K2, H), (0, 0, 0, 0))
             ImageDraw.Draw(sh).rounded_rectangle([2 * K2, 3 * K2, w * K2 - 1 - 2 * K2, (2 * r + 3) * K2 - 1], radius=r * K2, fill=(0, 0, 0, SHADOW_A))
             im = Image.alpha_composite(im, sh.filter(ImageFilter.GaussianBlur(3 * K2)))
         ImageDraw.Draw(im).rounded_rectangle([0, 0, w * K2 - 1, 2 * r * K2 - 1], radius=r * K2, fill=hexrgb(fill),
                                              outline=hexrgb(edge) if edge else None, width=K2 if edge else 0)
-        band = im.crop((0, 0, w * K2, r * K2)) if part == "top" else im.crop((0, r * K2, w * K2, (r + bh) * K2))
-        band.save(os.path.join(folder, key))
+        P2 = BAND_PAD * K2
+        out_ = Image.new("RGBA", (w * K2, bh * K2), hexrgb(fill, 0))
+        if part == "top":
+            out_.paste(im.crop((0, 0, w * K2, r * K2)), (0, 0))
+        else:
+            out_.paste(im.crop((0, r * K2, w * K2, (r + bh - BAND_PAD) * K2)), (0, P2))
+        out_.save(os.path.join(folder, key))
 
 
 TEXT_IDS = []
@@ -1083,7 +1096,7 @@ def pfield(name, color=INK, size=12, font=FONT_B):
 def card(z, x, y, w, h, title=None, sub=None, live=False, title_w=None, lead=None):
     """Card with uniform padding. Returns the inner rectangle (x, y, w, h) for content.
     live=True appends the selected region to the title (a dynamic title, like Power BI's fx titles)."""
-    z.append(rbox(x, y, w, h, CARD, RADIUS, CARD_EDGE, shadow=True))
+    z.append(rbox(x, y, w, h, CARD, RADIUS, None, shadow=True))
     if title:
         lv = run_(", ", MUTED, 12, FONT) + pfield("Region pick", MUTED, 12, FONT) if live else ""
         ld = pfield(lead, INK, 12, FONT_B) if lead else ""
@@ -1155,14 +1168,14 @@ def theme_button(x, y, s, page):
 def nav(active):
     """Full-height sidebar card: the GTD mark, the four story pages, then Notes and PDF, and the theme switch at the foot.
     Every item is a 60 px slot: a 26 px icon, 4 px gap, a 14 px label."""
-    z = [rbox(RAIL_X, RAIL_Y, RAIL_W, RAIL_H, CARD, RADIUS, CARD_EDGE, shadow=True),
-         ctext(RAIL_X, RAIL_Y + P, RAIL_W, 18, "GTD", INK, FONT_X, 12),
-         ctext(RAIL_X, RAIL_Y + P + 22, RAIL_W, 14, "2000 to 2020", MUTED, FONT, 7)]
+    z = [rbox(RAIL_X, RAIL_Y, RAIL_W, RAIL_H, CARD, RADIUS, None, shadow=True),
+         ctext(RAIL_X, RAIL_Y + P, RAIL_W, 22, "GTD", INK, FONT_X, 12),
+         ctext(RAIL_X, RAIL_Y + P + 26, RAIL_W, 14, "2000 to 2020", MUTED, FONT, 7)]
     rule = lambda y: z.append(box(RAIL_X + 16, y, RAIL_W - 32, 1, RULE))
-    top = RAIL_Y + 80
+    top = RAIL_Y + 84
     items = [(p, top + i * 60) for i, p in enumerate(["Overview", "Where", "How", "Who"])]
     items += [("Notes", top + 4 * 60 + 12), ("PDF", top + 5 * 60 + 12), ("Theme", RAIL_Y + RAIL_H - P - 44)]
-    rule(RAIL_Y + 66)                     # 14 px under the mark, 14 px over the first icon
+    rule(RAIL_Y + 70)                     # 10 px under the mark, 14 px over the first icon
     rule(top + 4 * 60 - 2)
     rule(RAIL_Y + RAIL_H - P - 44 - 14)
     ix = RAIL_X + (RAIL_W - 26) // 2
@@ -1204,9 +1217,9 @@ def seg(name, x, y, w, h):
 def control_bar(z):
     """Filter toolbar: same place and size on Where, How and Who. Each control is one segmented track:
     inactive options blend into the track and only the active option is filled red."""
-    h, sh, sw = 56, 24, 124
+    h, sh, sw = 64, 24, 124       # toolbar card: 20 px around its 24 px controls
     sy = Y_BAR + (h - sh) // 2
-    z.append(rbox(X0, Y_BAR, CW, h, TB_BG, RADIUS, OUTL))
+    z.append(rbox(X0, Y_BAR, CW, h, CARD, RADIUS, None, shadow=True))
     z.append(text(X0 + P, sy + 4, 52, 16, run_("REGION", ACCENT, 8, FONT_X), bg=TB_BG))
     x = X0 + P + 52 + 8
     track(z, x, sy, 5 * sw, sh)
@@ -1288,8 +1301,8 @@ for (x, CWD), (pg, big, body, cta) in zip(cols(X0, CW, 3), cards):
     # one compact row: kicker and link on top, the number beside its sentence; the whole card opens the page
     z.append(text(ix, iy, iw // 2 - 4, 16, run_(pg.upper(), ACCENT, 9, FONT_X), bg=CARD))
     z.append(text(ix + iw // 2 + 4, iy, iw - iw // 2 - 4, 16, run_(cta + "  \u2192", ACCENT, 9, FONT_B, align=2), bg=CARD))
-    z.append(text(ix, iy + 20, 112, ih - 20, run_(big, INK, 26, FONT_X), bg=CARD))
-    z.append(text(ix + 120, iy + 24, iw - 120, ih - 24, run_(body, MUTED, 10, FONT), bg=CARD))
+    z.append(text(ix, iy + 20, 112, ih - 20, run_(big, INK, 30, FONT_X), bg=CARD))
+    z.append(text(ix + 112 + GI, iy + 28, iw - 112 - GI, ih - 28, run_(body, MUTED, 10, FONT), bg=CARD))
     # the click area covers the card body between its rounded bands; its edges stay clear of the text boxes
     z.append(peek_button(x + 1, FY + RADIUS, CWD - 2, Y_END - FY - 2 * RADIUS, pg, f"{cta}: the {pg} page"))
 z += footer(SRC_NOTE)
@@ -1370,9 +1383,9 @@ BY2 = HY + HH + G
 HW2 = (CW - G) // 2
 ix, iy, iw, ih = card(z, X0, BY2, HW2, Y_END - BY2, "No known perpetrator", "share of deaths by year")
 half = (iw - G) // 2
-z.append(sheet_zone("KPI Unattributed Deaths", ix, iy, half, 34))
-z.append(sheet_zone("KPI Unattributed Attacks", ix + half + G, iy, half, 34))
-z.append(sheet_zone("Unattributed Trend", ix, iy + 34 + GI, iw, ih - 34 - GI))
+z.append(sheet_zone("KPI Unattributed Deaths", ix, iy, half, 44))
+z.append(sheet_zone("KPI Unattributed Attacks", ix + half + G, iy, half, 44))
+z.append(sheet_zone("Unattributed Trend", ix, iy + 44 + GI, iw, ih - 44 - GI))
 ix, iy, iw, ih = card(z, X0 + HW2 + G, BY2, HW2, Y_END - BY2, "Deaths per attack", "same eight groups; red = four deadliest overall")
 z.append(sheet_zone("Group Lethality", ix, iy, iw, ih))
 z += footer(SRC_NOTE)
