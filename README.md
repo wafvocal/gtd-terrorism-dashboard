@@ -11,7 +11,7 @@ This repository holds the rebuilt workbook, the code that generates it, the proc
 | Question | How did deaths from terrorism change from 2000 to 2020, where did they happen, how, and who was responsible? |
 | Data | Global Terrorism Database (START, University of Maryland), June 2022 release: 139,872 events, 339,137 deaths |
 | Tools | Python (pandas) for cleaning, profiling and checks; Tableau for the dashboard; workbook XML generated in Python and validated against Tableau's 2026.1 schema |
-| Output | Five linked dashboard pages, a notebook that asserts every quoted figure, a revised paper |
+| Output | Five linked dashboard pages in dark and light themes, a notebook that asserts every quoted figure, a revised paper |
 
 ## Findings
 
@@ -49,8 +49,8 @@ Every number here is asserted in [`notebooks/gtd_processing_and_eda.ipynb`](note
 - **Dynamic markers.** A pointer marks the deadliest country on the map, ▲ marks each group's deadliest year, and a ▼ marks the picked year on Overview.
 - **Peek charts.** Each Overview total and each Data at a glance item has a mini chart. A click opens the page with the full chart, and the hover text says which one.
 - **Measure switch.** Deaths, Attacks or Wounded: on Overview it sets what the yearly bars, the peak, the average band and the note show; on Where it ranks countries and sizes the map circles.
-- **Per person.** A Total / Per million switch on the Where ranking divides each country's count by its World Bank population over the selected years. Per million deaths a year, Somalia moves to 3rd and Nigeria leaves the top ten. Countries under 1 million people are left out of that view, since a few deaths would swing their rate.
-- **Clean clicks.** Each segmented control clears its own selection right after a click (a filter action on a constant field), so the chosen option shows only its own state, with no selection outline and no faded neighbours.
+- **Per person.** A Total / Per million switch on the Where ranking divides each country's count by its World Bank population over the selected years. Ranked by deaths per million people a year, Somalia moves up to 3rd and Nigeria drops out of the top ten. Countries under 1 million people stay out of that view, since a few deaths would swing their rate.
+- **Clean clicks.** Each segmented control clears its own selection right after a click (a filter action on a constant field), so after a click only the chosen option stays filled and the other options keep full colour.
 - **Dark or light.** A sun or moon at the bottom of the rail opens the same page in the other theme. Each theme is a full set of pages built from one palette, because Tableau cannot restyle backgrounds and text from a setting.
 - **Trend tooltips.** Hovering a country or a group shows its own deaths per year.
 - **Navigation.** A floating icon rail switches pages, and its download icon saves the current page as a PDF.
@@ -61,19 +61,23 @@ How the parameters, context filter and actions fit together is in [`docs/data-mo
 
 ## Design decisions
 
-- **One story per page.** Each page title states a finding ("Two countries, 44% of the deaths"), and the headline under it updates with the filters.
-- **Chart types follow the question:**
-  - columns for a yearly count;
-  - a normalised area for shares over time;
-  - a change table for a before-and-after comparison;
-  - a scatter with size for frequency against lethality;
-  - a single stacked bar for a part-to-whole snapshot;
-  - a heatmap for when each of eight groups was active;
-  - sorted bars for rankings.
+- **One story per page.** Each page title states a finding ("Iraq and Afghanistan: 44% of all deaths since 2000"), and the headline under it updates with the filters.
+- **Chart types.** Each chart type matches its question:
 
-  No two charts of the same type sit side by side, and there are no pie or dual-axis charts.
+  | Question | Chart |
+  |---|---|
+  | A yearly count | Columns |
+  | Shares over time | Normalised area |
+  | Before against after | Change table |
+  | Frequency against lethality | Scatter sized by deaths |
+  | Part of a whole | One stacked bar |
+  | When each of eight groups was active | Heatmap |
+  | A ranking | Sorted bars |
+
+  Neighbouring charts always differ in type, and every chart keeps one axis per measure.
 - **One signal colour.** Crimson marks what the reader should look at (the 2014 and 2015 peak, bombings, private citizens, Sub-Saharan Africa). Salmon is the second accent. Everything else is grey on a near-black background. Red against grey stays readable for colour-blind viewers.
-- **A fixed grid.** The layout uses a 40 px outer margin on all sides, 24 px gutters and 20 px padding inside every card. Content sits 20 px inside every card, legends sit 8 px from their charts, and `build/check_layout.py` fails the build on any deviation. Cards have 12 px rounded corners and a soft bottom shadow. Tableau Public cannot round dashboard objects, so each card is a solid body (a full-height centre column plus side strips) under two thin rounded image bands, with no border line; whole-card images drifted by up to 12 px when Tableau scaled the page unevenly, and borders inside band images showed as stray lines. Controls sit in the same place and size on each page they appear on.
+- **A fixed grid.** The page has a 40 px outer margin, 24 px gutters and 20 px of padding inside every card. Legends sit 8 px from their charts, and controls keep the same place and size on every page. `build/check_layout.py` fails the build on any deviation.
+- **Rounded cards.** Cards have 12 px corners and a soft bottom shadow. Tableau Public cannot round dashboard objects, so each card is a solid body (a full-height centre column plus side strips) under two thin rounded image bands. Earlier attempts drew whole cards as images, which drifted by up to 12 px when Tableau scaled the page, and borders inside the bands showed as stray lines.
 - **Honest numbers.** Totals are labelled as lower bounds, doubtful events are disclosed, and the Notes page lists what the data cannot show.
 
 ## Data and processing
@@ -101,7 +105,7 @@ The raw data is not included. The GTD terms of use do not allow redistribution; 
 
 The notebook ends with one assertion per figure that appears on the dashboard or in the paper: totals, peaks, shares, ranks and rates. If the data or the cleaning changes, the notebook fails before a wrong number can reach a page.
 
-The workbook XML is validated against Tableau's official 2026.1 schema on every build (`build/xsdcheck.py`). Each version was also opened in Tableau Public 2026.1 and clicked through page by page.
+The workbook XML is validated against Tableau's official 2026.1 schema on every build (`build/xsdcheck.py`). Each version was also opened in Tableau Public 2026.1 and clicked through page by page, and the published viz was checked the same way online, in both themes.
 
 ## What changed from the course version
 
@@ -112,7 +116,7 @@ The course version was one dashboard with a filled map, a pie chart, unsorted ba
 - **Regions:** "Middle East and South Asia" is two GTD regions, not one.
 - **Scope:** the years were stated as 2002 to 2020, but the data covers 2000 to 2020.
 
-[`paper/revised-paper.md`](paper/revised-paper.md) keeps the paper's structure, corrects the figures and lists every correction. [`CHANGELOG.md`](CHANGELOG.md) covers the six versions in order.
+[`paper/revised-paper.md`](paper/revised-paper.md) keeps the paper's structure, corrects the figures and lists every correction. [`CHANGELOG.md`](CHANGELOG.md) covers every version in order.
 
 ## Limitations
 
@@ -141,17 +145,18 @@ python build/xsdcheck.py dashboard/gtd_dashboard.twb path/to/schemas
 python build/check_layout.py dashboard/gtd_dashboard.twb
 ```
 
-Open `dashboard/gtd_dashboard.twb` in Tableau, point the connection at `data/gtd_cleaned_for_tableau.csv`, and create an extract. Before publishing to Tableau Public, turn off workbook downloads so the GTD rows are not redistributed.
+Open `dashboard/gtd_dashboard.twb` in Tableau, point the connection at `data/gtd_cleaned_for_tableau.csv`, and create an extract. After publishing to Tableau Public, open the viz settings and turn off Allow Access so the GTD rows cannot be downloaded. Tableau Public switches it on for a new viz.
 
 ## Repository layout
 
 ```
 dashboard/   gtd_dashboard.twb (no data) and the navigation images it uses
-build/       build_twb.py (writes the workbook), make_icons.py, xsdcheck.py
+build/       build_twb.py (writes the workbook), make_icons.py, xsdcheck.py, check_layout.py, check_overlaps.py
 notebooks/   make_notebook.py and the executed processing and EDA notebook
 paper/       the course paper (PDF) and the revised paper
 original/    the course workbook and notebook, as submitted
-docs/        data model, design brief, screenshots
+reference/   World Bank population, 2000 to 2020 (CC BY 4.0), for the per-million ranking
+docs/        data model, design brief, Power BI mapping, usability test plan, screenshots
 data/        empty: instructions for getting the GTD
 ```
 
@@ -159,5 +164,5 @@ data/        empty: instructions for getting the GTD
 
 - **Data.** National Consortium for the Study of Terrorism and Responses to Terrorism (START). (2022). *Global Terrorism Database 1970 to 2020* [data file]. <https://www.start.umd.edu/gtd>
 - **Schema.** The workbook schema used for validation is Tableau's, published in [tableau/tableau-document-schemas](https://github.com/tableau/tableau-document-schemas) under Apache 2.0.
-
+- **Population.** World Bank, World Development Indicators, SP.POP.TOTL, under CC BY 4.0.
 - **Author.** Welch Allyn Vocal (individual project): the March 2026 course version, the December 2026 rebuild, the code and the documentation.
