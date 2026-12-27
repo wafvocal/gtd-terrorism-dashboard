@@ -18,7 +18,7 @@ Scope: Global Terrorism Database (GTD 0522), events from 2000 to 2020. That is 1
 ## 2. What the data says that the paper misses (the story to highlight)
 
 1. **2014 was driven by a few groups.** In 2014, ISIL caused 10,392 deaths and Boko Haram 7,112. Iraq (14,095) and Nigeria (7,775) were the two deadliest countries that year.
-2. **The centre of terrorism moved.** Middle East & North Africa deaths went from 20,243 (2014) to 2,643 (2020). South Asia rose to 10,619 and Sub-Saharan Africa to 8,948 in 2020. By 2020, Sub-Saharan Africa had more deaths than MENA. This is the strongest finding for a "temporal dynamics" title.
+2. **The center of terrorism moved.** Middle East & North Africa deaths went from 20,243 (2014) to 2,643 (2020). South Asia rose to 10,619 and Sub-Saharan Africa to 8,948 in 2020. By 2020, Sub-Saharan Africa had more deaths than MENA. This is the strongest finding for a "temporal dynamics" title.
 3. **Frequency and lethality are different.** Bombings are the most common attack type, at 2.10 deaths per attack. Armed assaults kill more per attack (3.15). Hostage barricades (7.76) and hijackings (7.91) are rare but the deadliest per event.
 4. **Attribution is weak.** 48.32% of attacks have an unknown perpetrator. That deserves a note, not a chart.
 
@@ -32,11 +32,11 @@ Scope: Global Terrorism Database (GTD 0522), events from 2000 to 2020. That is 1
 
 - **One question per view, chosen by the message.** Use the FT Visual Vocabulary: change over time, ranking, part to whole, spatial.
 - **Position and length over angle.** Cleveland and McGill rank position and length above angle and area. Replace the nine-slice pie with sorted bars.
-- **Maps show rates or sized symbols, never raw totals as fill.** Use proportional circles for death counts, or deaths per million people as the colour fill.
-- **Declutter, then focus** (Knaflic; tested by Ajani et al. 2021). Remove borders, gridlines and repeated labels. Use one accent colour on the bars the text talks about, with grey for everything else.
-- **Every colour needs a reason** (Cotgreave). Use a neutral base, one accent, and one colour-blind-safe sequential ramp for the map.
+- **Maps show rates or sized symbols, never raw totals as fill.** Use proportional circles for death counts, or deaths per million people as the color fill.
+- **Declutter, then focus** (Knaflic; tested by Ajani et al. 2021). Remove borders, gridlines and repeated labels. Use one accent color on the bars the text talks about, with gray for everything else.
+- **Every color needs a reason** (Cotgreave). Use a neutral base, one accent, and one color-blind-safe sequential ramp for the map.
 - **Big numbers as anchors and a top-down reading order** (Tableau Blueprint). Put headline numbers at the top, the trend in the middle and breakdowns below, all on one grid with equal gutters.
-- **Titles state the finding**, for example "Deaths peaked in 2014, then the centre moved to Africa and South Asia." Use one typeface with no more than three sizes.
+- **Titles state the finding**, for example "Deaths peaked in 2014, then the center moved to Africa and South Asia." Use one typeface with no more than three sizes.
 
 ## 5. Layout plan
 
@@ -45,7 +45,7 @@ Scope: Global Terrorism Database (GTD 0522), events from 2000 to 2020. That is 1
 | Title (finding)                                 Filters: year |
 | 339,137 deaths | 139,872 attacks | 2014 peak: 44,648 | 2.42/attack |
 +--------------------------------------------------------------+
-| Deaths per year, 2000-2020: bars, 2014-15 in accent, rest grey|
+| Deaths per year, 2000-2020: bars, 2014-15 in accent, rest gray|
 | one annotation on 2014 (ISIL + Boko Haram), no trend line     |
 +-------------------------------+------------------------------+
 | Deaths by region over time    | Map: proportional circles    |
@@ -65,7 +65,7 @@ The current dashboard's elements map to the new layout like this:
 - **Keep** the two numbers, the yearly bars, the map and the year and region filters.
 - **Add** a region-over-time view, a deaths-per-attack measure and a footnote with the caveats.
 
-Colours follow the portfolio palette: paper #fcfcfa, ink #191919, accent #1b64be, highlight #f47230 for the single emphasis.
+Colors follow the portfolio palette: paper #fcfcfa, ink #191919, accent #1b64be, highlight #f47230 for the single emphasis.
 
 ## Sources
 

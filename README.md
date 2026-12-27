@@ -50,7 +50,7 @@ Every number here is asserted in [`notebooks/gtd_processing_and_eda.ipynb`](note
 - **Peek charts.** Each Overview total and each Data at a glance item has a mini chart. A click opens the page with the full chart, and the hover text says which one.
 - **Measure switch.** Deaths, Attacks or Wounded: on Overview it sets what the yearly bars, the peak, the average band and the note show; on Where it ranks countries and sizes the map circles.
 - **Per person.** A Total / Per million switch on the Where ranking divides each country's count by its World Bank population over the selected years. Ranked by deaths per million people a year, Somalia moves up to 3rd and Nigeria drops out of the top ten. Countries under 1 million people stay out of that view, since a few deaths would swing their rate.
-- **Clean clicks.** Each segmented control clears its own selection right after a click (a filter action on a constant field), so after a click only the chosen option stays filled and the other options keep full colour.
+- **Clean clicks.** Each segmented control clears its own selection right after a click (a filter action on a constant field), so after a click only the chosen option stays filled and the other options keep full color.
 - **Dark or light.** A sun or moon at the bottom of the rail opens the same page in the other theme. Each theme is a full set of pages built from one palette, because Tableau cannot restyle backgrounds and text from a setting.
 - **Trend tooltips.** Hovering a country or a group shows its own deaths per year.
 - **Navigation.** A floating icon rail switches pages, and its download icon saves the current page as a PDF.
@@ -67,18 +67,18 @@ How the parameters, context filter and actions fit together is in [`docs/data-mo
   | Question | Chart |
   |---|---|
   | A yearly count | Columns |
-  | Shares over time | Normalised area |
+  | Shares over time | Normalized area |
   | Before against after | Change table |
   | Frequency against lethality | Scatter sized by deaths |
   | Part of a whole | One stacked bar |
   | When each of eight groups was active | Heatmap |
   | A ranking | Sorted bars |
 
-  Neighbouring charts always differ in type, and every chart keeps one axis per measure.
-- **One signal colour.** Crimson marks what the reader should look at (the 2014 and 2015 peak, bombings, private citizens, Sub-Saharan Africa). Salmon is the second accent. Everything else is grey on a near-black background. Red against grey stays readable for colour-blind viewers.
+  Neighboring charts always differ in type, and every chart keeps one axis per measure.
+- **One signal color.** Crimson marks what the reader should look at (the 2014 and 2015 peak, bombings, private citizens, Sub-Saharan Africa). Salmon is the second accent. Everything else is gray on a near-black background. Red against gray stays readable for color-blind viewers.
 - **A fixed grid.** The page has a 40 px outer margin, 24 px gutters and 20 px of padding inside every card. Legends sit 8 px from their charts, and controls keep the same place and size on every page. `build/check_layout.py` fails the build on any deviation.
-- **Rounded cards.** Cards have 12 px corners and a soft bottom shadow. Tableau Public cannot round dashboard objects, so each card is a solid body (a full-height centre column plus side strips) under two thin rounded image bands. Earlier attempts drew whole cards as images, which drifted by up to 12 px when Tableau scaled the page, and borders inside the bands showed as stray lines.
-- **Honest numbers.** Totals are labelled as lower bounds, doubtful events are disclosed, and the Notes page lists what the data cannot show.
+- **Rounded cards.** Cards have 12 px corners and a soft bottom shadow. Tableau Public cannot round dashboard objects, so each card is a solid body (a full-height center column plus side strips) under two thin rounded image bands. Earlier attempts drew whole cards as images, which drifted by up to 12 px when Tableau scaled the page, and borders inside the bands showed as stray lines.
+- **Honest numbers.** Totals are labeled as lower bounds, doubtful events are disclosed, and the Notes page lists what the data cannot show.
 
 ## Data and processing
 
@@ -120,7 +120,7 @@ The course version was one dashboard with a filled map, a pie chart, unsorted ba
 
 ## Limitations
 
-- **Lower bounds.** Death and wounded totals undercount, because missing values are treated as 0. Filling the 4.6% of missing death counts from similar attacks adds 1.8% to 9.2%; the 2014 peak and the shift to South Asia and Sub-Saharan Africa hold (notebook section 6). Missing counts are commoner after 2014, which makes the post-peak fall look slightly steeper than it was.
+- **Lower bounds.** Death and wounded totals undercount, because missing values are treated as 0. Filling the 4.6% of missing death counts from similar attacks adds 1.8% to 9.2%; the 2014 peak and the shift to South Asia and Sub-Saharan Africa hold (notebook section 6). Missing counts are more common after 2014, which makes the post-peak fall look slightly steeper than it was.
 - **Counts and rates.** The map and headlines use counts. The per-million ranking uses World Bank population (CC BY 4.0), and five GTD entries with no World Bank match (International, Serbia-Montenegro, Taiwan, Western Sahara, Yugoslavia, 19 deaths) appear only in counts.
 - **Coverage.** The GTD is built from news reports, so coverage varies by country and year.
 - **Attribution.** Attribution improved over time: unattributed deaths fell from 67% in 2006 to 12% in 2020. Comparing named groups across years partly reflects that.

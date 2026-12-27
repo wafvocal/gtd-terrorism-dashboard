@@ -16,7 +16,7 @@ The dashboard reads one event-level table: 139,872 rows, one per attack, from 20
 | `nkill` | measure | 186 | 4.56% (set to 0) | every death figure |
 | `nwound` | measure | 216 | 8.30% (set to 0) | wounded total |
 
-Low-cardinality fields (9 to 22 values) are used as colour or as short ranked lists. Country is shown on a map and as a Top 10. Perpetrator group has a long tail, so each chart shows the eight deadliest named groups and leaves the rest in the totals.
+Low-cardinality fields (9 to 22 values) are used as color or as short ranked lists. Country is shown on a map and as a Top 10. Perpetrator group has a long tail, so each chart shows the eight deadliest named groups and leaves the rest in the totals.
 
 ## Parameters
 
@@ -50,7 +50,7 @@ An earlier version used ordinary filter actions for the region control. Tableau 
 
 | Page | Click on | Effect |
 |---|---|---|
-| Overview | a year bar | sets Year pick; the four totals, the bar colour, the ▼ marker and the year note follow |
+| Overview | a year bar | sets Year pick; the four totals, the bar color, the ▼ marker and the year note follow |
 | Overview | a region in the share chart or its legend, or All regions | sets Region pick; the totals, bars and notes on Overview follow, and the choice carries to Where, How and Who |
 | Where, How, Who | a region, or All | sets Region pick for all three pages |
 | Where, How, Who | one or more years in the year strip, or All | sets Start year and End year for all three pages |

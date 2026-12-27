@@ -1,13 +1,13 @@
-"""Layout audit for the generated workbook: every card's gaps to its neighbours and to the page edges, and every
+"""Layout audit for the generated workbook: every card's gaps to its neighbors and to the page edges, and every
 element's inset from the left, right, top and bottom of the card it sits in.
 
 Usage: python build/check_layout.py dashboard/gtd_dashboard.twb [--all]
 Rules (px, on the 1400 x 960 canvas):
   page   cards start at the 40 px margin on the left, top and right; the last card row ends at the content bottom
-  gaps   neighbouring cards are 24 px apart, horizontally and vertically
+  gaps   neighboring cards are 24 px apart, horizontally and vertically
   inset  content sits 20 px from every edge of its card;
   space  elements inside a card are at least 8 px apart; a caption may sit 4 px from what it labels;
-         left and right insets match, so content is centred in its card
+         left and right insets match, so content is centered in its card
 """
 import re
 import sys
@@ -72,7 +72,7 @@ def audit(path, show_all=False):
         if lefts != M: lines.append(f"page: leftmost card at x={lefts}, margin should be {M}")
         if W - rights != M: lines.append(f"page: right margin {W - rights}, should be {M}")
         if tops != M: lines.append(f"page: top card at y={tops}, margin should be {M}")
-        # gaps between neighbouring cards
+        # gaps between neighboring cards
         for a in cards:
             for b in cards:
                 if a is b: continue
@@ -101,7 +101,7 @@ def audit(path, show_all=False):
             if abs(l - r) > TOL: bad.append(f"left {l} vs right {r}")
             if t < PT - TOL: bad.append(f"top {t}")
             if b_ < PT - TOL: bad.append(f"bottom {b_}")
-            if abs(t - b_) > 8 and c["h"] < 140: bad.append(f"top {t} vs bottom {b_} (short card not centred)")
+            if abs(t - b_) > 8 and c["h"] < 140: bad.append(f"top {t} vs bottom {b_} (short card not centered)")
             for k in kids:
                 for side, v in (("left", k["x"] - c["x"]), ("right", c["x"] + c["w"] - k["x"] - k["w"]),
                                 ("top", k["y"] - c["y"]), ("bottom", c["y"] + c["h"] - k["y"] - k["h"])):

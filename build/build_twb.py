@@ -189,7 +189,7 @@ calc("rshort", "Region", "string", "dimension",
      f"CASE {cref('rgroup')} WHEN {q('Middle East &amp; North Africa')} THEN {q('Middle East')} ELSE {cref('rgroup')} END", uses=["rgroup"])
 calc("pickstate", "Region pill state", "boolean", "dimension",
      f"{PR['Region pick']} != {ALLR} AND {cref('rgroup')} = {PR['Region pick']}", uses=["rgroup"])
-calc("pickc", "Region picker colour", "string", "dimension",
+calc("pickc", "Region picker color", "string", "dimension",
      f"IF {PR['Region pick']} = {ALLR} OR {cref('rgroup')} = {PR['Region pick']} THEN {cref('rgroup')} ELSE {q('Not selected')} END",
      uses=["rgroup"])
 calc("dpa", "Deaths per attack", "real", "measure", "SUM([nkill]) / COUNT([iyear])", "n#,##0.00", needs=["nkill", "iyear"])
@@ -237,7 +237,7 @@ for k_, pv in list(PREVK.items()) + [("kdpa", None)]:
     calc(f"{k_}_nt", f"{k_} note", "string", "measure",
          f"IF COUNT([iyear]) > 0 AND {YP} = 0 THEN {q('2000 to 2020')} ELSEIF COUNT([iyear]) > 0 AND {YP} = 2000 THEN {q('first year in the data')} END", needs=["iyear"])
 
-calc("barc", "Bar colour", "string", "dimension",
+calc("barc", "Bar color", "string", "dimension",
      f"IF {YP} = 0 THEN (IF {{ FIXED [iyear] : SUM([nkill]) }} = {YEARMAX} THEN {q('Peak')} ELSE {q('Other')} END) "
      f"ELSEIF [iyear] = {YP} THEN {q('Picked')} ELSE {q('Other')} END", needs=["iyear"])
 calc("arrow", "Picked marker", "string", "dimension", f"IF [iyear] = {YP} THEN {q(DOWN)} ELSE {q('')} END", needs=["iyear"])
@@ -270,7 +270,7 @@ MYMAX = f"{{ FIXED : MAX({MY}) }}"
 AVGM = f"MIN({{ FIXED : {mx('[iyear] <= 2011')} }}) / 12"
 PEAKM = f"MAX({MY})"
 calc("avgm", "2000 to 2011 average of the measure", "real", "measure", AVGM, "n#,##0", needs=["iyear", "nkill", "nwound"])
-calc("barm", "Year bar colour", "string", "dimension",
+calc("barm", "Year bar color", "string", "dimension",
      f"IF {YP} = 0 THEN (IF {MY} = {MYMAX} THEN {q('Peak')} ELSE {q('Other')} END) "
      f"ELSEIF [iyear] = {YP} THEN {q('Picked')} ELSE {q('Other')} END", needs=["iyear", "nkill", "nwound"])
 calc("rcall", "Region deaths callout", "string", "measure", f"{fmt_int('SUM([nkill])')} + {q(' deaths')}", needs=["nkill"])
@@ -499,7 +499,7 @@ def tt_field(ref, bold=True, muted=False, size=10):
 
 
 TT_VAL = "#b3172b"
-TB_BG = CARD           # the filter toolbar is a card like the others, so its labels sit on the card colour
+TB_BG = CARD           # the filter toolbar is a card like the others, so its labels sit on the card color
 
 
 def tooltip(*lines):
@@ -592,7 +592,7 @@ def text_sheet(name, ref, view_extra, calcs, cols=(), insts=(), size=11, color=P
 
 
 def kpi(name, ref, label_parts, fmt, calcs=(), cols=(), insts=(), view_extra="", big=22, badge=None, inline=False, valign="center"):
-    """KPI tile; label_parts is [(text, emphasised)]: the emphasised words are what differs between tiles.
+    """KPI tile; label_parts is [(text, emphasized)]: the emphasized words are what differs between tiles.
     badge: a KPI calc key whose _up, _dn and _nt calcs add a change line under the number."""
     # numbers first: the label follows in muted text, its distinguishing words in the bold face
     lab = "".join(run_(escape(t), MUTED, 10, FONT_B if e else FONT) for t, e in label_parts)
@@ -1016,7 +1016,7 @@ def box(x, y, w, h, color):
 # scales a dashboard unevenly, so only thin bands are images: they can drift by under a pixel, a whole card by 12.
 PNGS = {}
 SHADOW = 8            # shadow below a card, px
-BAND_PAD = 0          # band images stay opaque to their edge: Tableau composites image transparency onto the page colour, not onto the zones underneath
+BAND_PAD = 0          # band images stay opaque to their edge: Tableau composites image transparency onto the page color, not onto the zones underneath
 
 
 def rbox(x, y, w, h, fill, r, edge=None, shadow=False):
@@ -1028,15 +1028,15 @@ def rbox(x, y, w, h, fill, r, edge=None, shadow=False):
     PNGS[bot] = (w, T + r + sh, fill, r, edge, shadow, "bot")
     img = lambda zx, zy, zw, zh, key: zone(zx, zy, zw, zh, f"is-scaled='1' param='Image/{key}' type-v2='bitmap'><zone-style><format attr='margin' value='0' /></zone-style></zone>")
     # the body sits under the bands and reaches 3 px into each: the bands' softened edge rows then fall on the
-    # same colour instead of the page (a hairline seam). Nothing is layered over an image: that distorts it.
-    # body as a cross under the bands: the centre column runs the full height (no edge anywhere inside the card), the
+    # same color instead of the page (a hairline seam). Nothing is layered over an image: that distorts it.
+    # body as a cross under the bands: the center column runs the full height (no edge anywhere inside the card), the
     # side strips stop 3 px inside each band, where a 12 px corner is within half a pixel of straight (corners stay round)
     o = 3
     out = box(x + r, y, w - 2 * r, h, fill) + box(x, y + r - o, w, h - 2 * r + 2 * o, fill)
     if edge:
         out += box(x, y + r - o, 1, h - 2 * r + 2 * o, edge) + box(x + w - 1, y + r - o, 1, h - 2 * r + 2 * o, edge)
     # band images meet the body edge to edge. At 1:1 (Tableau Public shows the fixed 1400 x 960 page at its size) the
-    # edge lands on a whole pixel; under fractional scaling Tableau can soften that row against the page colour.
+    # edge lands on a whole pixel; under fractional scaling Tableau can soften that row against the page color.
     return out + img(x, y, w, r + T, top) + img(x, y + h - r - T, w, T + r + sh, bot)
 
 
@@ -1054,14 +1054,14 @@ def write_pngs(folder):
     K2 = 2
     for key, (w, bh, fill, r, edge, shadow, part) in PNGS.items():
         if part == "whole":
-            # tracks always sit on a card, and image transparency shows the page colour, so the corners are card-coloured
+            # tracks always sit on a card, and image transparency shows the page color, so the corners are card-colored
             im = Image.new("RGBA", (w * K2, bh * K2), hexrgb(CARD))
             ImageDraw.Draw(im).rounded_rectangle([0, 0, w * K2 - 1, bh * K2 - 1], radius=r * K2, fill=hexrgb(fill))
             im.save(os.path.join(folder, key))
             continue
         # draw a short card (2r tall) with its shadow, then keep the band this image is for
         H = (2 * r + SHADOW) * K2
-        # transparent pixels carry the card colour, so scaling blends edges towards the card, not towards black
+        # transparent pixels carry the card color, so scaling blends edges toward the card, not toward black
         im = Image.new("RGBA", (w * K2, H), hexrgb(fill, 0))
         if shadow:
             sh = Image.new("RGBA", (w * K2, H), (0, 0, 0, 0))
@@ -1605,8 +1605,8 @@ def light_parts(path):
         t = re.sub(rf"(Sheet name=&quot;)({alt})(&quot;)", lambda m: f"{m.group(1)}{m.group(2)}{SUFFIX}{m.group(3)}", t)
         return t.replace("[Action_rb_", "[Action_rb_L_")
     parts = {k: ren(v) for k, v in parts.items()}
-    # Tableau colours a field from the data source palette, whatever a sheet says, so the light sheets colour by
-    # copies of the palette fields (key_l) that carry the light colours. Formulas keep pointing at the originals.
+    # Tableau colors a field from the data source palette, whatever a sheet says, so the light sheets color by
+    # copies of the palette fields (key_l) that carry the light colors. Formulas keep pointing at the originals.
     pal_re = re.compile(rf"Calculation_rb_({'|'.join(PAL_KEYS)})(?=[\]:])")
     cap_re = re.compile(rf"(<column caption=\")([^\"]*)(\"[^>]*name='\[Calculation_rb_(?:{'|'.join(PAL_KEYS)})_l\]')")
     def recol(t):

@@ -72,4 +72,4 @@ List each problem with how many participants hit it, fix the ones that stopped a
 
 ## Adoption and impact
 
-As a portfolio project, the dashboard has yet to be adopted by an organisation, so evidence of use has to be collected from scratch. Tableau Public records view and favourite counts for a published viz, and the study above can ask each participant whether they would use the dashboard and for what purpose. Both numbers should be reported as they come out, however small.
+As a portfolio project, the dashboard has yet to be adopted by an organization, so evidence of use has to be collected from scratch. Tableau Public records view and favorite counts for a published viz, and the study above can ask each participant whether they would use the dashboard and for what purpose. Both numbers should be reported as they come out, however small.

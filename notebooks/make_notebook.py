@@ -61,7 +61,7 @@ print(f"doubtful terrorism (doubtterr = 1): {(scope.doubtterr == 1).mean():.2%}"
 print(f"perpetrator 'Unknown': {(scope.gname == 'Unknown').mean():.2%} of events")
 print(f"events with a missing death count: {scope.nkill.isna().mean():.2%}")
 print(f"events with a missing wounded count: {scope.nwound.isna().mean():.2%}")"""),
-    md("""**Cardinality.** Region (12), attack type (9), weapon (12) and target type (22) are low-cardinality fields that work as colour or as a short ranked list. Country (171) works on a map or as a Top N list. Perpetrator group has 1,686 values with a long tail, so the dashboard shows the eight deadliest named groups and keeps the rest in the totals. City and province (thousands of values each) stay out of the dashboard."""),
+    md("""**Cardinality.** Region (12), attack type (9), weapon (12) and target type (22) are low-cardinality fields that work as color or as a short ranked list. Country (171) works on a map or as a Top N list. Perpetrator group has 1,686 values with a long tail, so the dashboard shows the eight deadliest named groups and keeps the rest in the totals. City and province (thousands of values each) stay out of the dashboard."""),
     code("""groups = scope.gname.value_counts()
 print(f"groups: {groups.size:,}; groups with a single attack: {(groups == 1).sum():,}")
 print(f"top 8 named groups' share of named-group deaths: "
@@ -106,7 +106,7 @@ g.sort_values("deaths", ascending=False).head(8)"""),
 
 Two series get separate straight-line fits on each side of their peak. A single line through a rise and a fall describes neither: an ordinary least squares fit of deaths on year for 2012 to 2020 has R² = 0.02.
 
-- **Deaths per year.** One fit before the 2014 peak (2000 to 2013) and one after (2015 to 2020). The peak year is left out of both, as it is in the chart, where it has its own colour.
+- **Deaths per year.** One fit before the 2014 peak (2000 to 2013) and one after (2015 to 2020). The peak year is left out of both, as it is in the chart, where it has its own color.
 - **Share of deaths with no known perpetrator.** One fit up to its 2006 peak (2000 to 2006) and one after (2007 to 2020).
 
 These are descriptive. With 6 to 14 yearly points and autocorrelated years, the intervals are rough guides, and the fits say nothing about causes or about years after 2020."""),
