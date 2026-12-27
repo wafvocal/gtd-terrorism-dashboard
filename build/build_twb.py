@@ -61,6 +61,37 @@ def fmt_int(e):
             f"ELSE STR(INT({e})) END)")
 
 
+# ---------- population (World Bank SP.POP.TOTL, CC BY 4.0) ----------
+# Tableau cannot blend the population file onto the GTD extract without a second data source, so the build writes
+# each country's running total of population (thousands, 2000 onwards, 8 digits a year) into one calculated field.
+# Person-years in the selected years = running total at the end year minus the running total the year before the start year.
+import csv
+from pathlib import Path
+_HERE = Path(__file__).resolve().parent
+POP_CSV = next(p for p in (_HERE.parent / "reference" / "worldbank_population_2000_2020.csv",
+                           _HERE.parent / "repo" / "reference" / "worldbank_population_2000_2020.csv") if p.exists())
+WB_AGGREGATES = set("AFE AFW ARB CEB CSS EAP EAR EAS ECA ECS EMU EUU FCS HIC HPC IBD IBT IDA IDB IDX INX LAC LCN LDC LIC LMC "
+                    "LMY LTE MEA MIC MNA NAC OED OSS PRE PSS PST SAS SSA SSF SST TEA TEC TLA TMN TSA TSS UMC WLD".split())
+GTD_NAMES = {"BHS": "Bahamas", "BIH": "Bosnia-Herzegovina", "CZE": "Czech Republic", "COD": "Democratic Republic of the Congo",
+             "TLS": "East Timor", "EGY": "Egypt", "GMB": "Gambia", "HKG": "Hong Kong", "IRN": "Iran", "CIV": "Ivory Coast",
+             "KGZ": "Kyrgyzstan", "LAO": "Laos", "MKD": "Macedonia", "COG": "Republic of the Congo", "RUS": "Russia",
+             "SOM": "Somalia", "KOR": "South Korea", "SWZ": "Swaziland", "SYR": "Syria", "TUR": "Turkey", "VEN": "Venezuela",
+             "VNM": "Vietnam", "PSE": "West Bank and Gaza Strip", "YEM": "Yemen"}
+_pop = {}
+with open(POP_CSV, newline="", encoding="utf-8") as fh:
+    for r in csv.DictReader(fh):
+        if r["iso3"] not in WB_AGGREGATES:
+            _pop.setdefault(r["iso3"], [r["wb_name"], {}])[1][int(r["year"])] = float(r["population"])
+POPCUM = {}
+for iso, (wbn, yrs) in _pop.items():
+    if len(yrs) < 21 or sum(yrs.values()) / 21 < 1e6:   # countries under 1 million people stay out: a few deaths swing their rate
+        continue
+    run, cells = 0.0, []
+    for y in range(2000, 2021):
+        run += yrs[y]
+        cells.append(f"{round(run / 1000):08d}")
+    POPCUM[GTD_NAMES.get(iso, wbn)] = "".join(cells)
+
 # ---------- parameters ----------
 PARAMS = {
     "Region pick": ("string", "nominal", q("All regions")),
@@ -69,6 +100,7 @@ PARAMS = {
     "Year pick": ("integer", "quantitative", "0"),
     "Year shown": ("string", "nominal", q("2000 to 2020")),
     "Rank by": ("string", "nominal", q("Deaths")),
+    "Scale": ("string", "nominal", q("Total")),
 }
 PR = {k: f"[Parameters].[{k}]" for k in PARAMS}
 
@@ -262,6 +294,26 @@ calc("metric", "Ranked measure", "real", "measure",
      f"CASE {RB} WHEN {q('Attacks')} THEN COUNT([iyear]) WHEN {q('Wounded')} THEN SUM([nwound]) ELSE SUM([nkill]) END", "n#,##0",
      needs=["iyear", "nkill", "nwound"])
 METRIC_EXPR = f"CASE {RB} WHEN {q('Attacks')} THEN COUNT([iyear]) WHEN {q('Wounded')} THEN SUM([nwound]) ELSE SUM([nkill]) END"
+SC = PR["Scale"]
+calc("popcum", "Population running total (thousands)", "string", "dimension",
+     "CASE [country_txt] " + " ".join(f"WHEN {q(escape(k, {"'": "&apos;"}))} THEN {q(v)}" for k, v in sorted(POPCUM.items())) + " END", needs=["country"])
+calc("popy", "Person-years in the selected years (thousands)", "real", "dimension",
+     f"FLOAT(MID({cref('popcum')}, ({PR['End year']} - 2000) * 8 + 1, 8)) - "
+     f"(IF {PR['Start year']} > 2000 THEN FLOAT(MID({cref('popcum')}, ({PR['Start year']} - 2001) * 8 + 1, 8)) ELSE 0 END)", uses=["popcum"])
+METRICW_EXPR = (f"(IF {SC} = {q('Per million')} THEN ({METRIC_EXPR}) * 1000 / MIN({cref('popy')}) ELSE ({METRIC_EXPR}) END)")
+calc("metricw", "Ranked measure, total or per million", "real", "measure", METRICW_EXPR, "n#,##0",
+     needs=["iyear", "nkill", "nwound"], uses=["popy"])
+calc("mlabw", "Ranked value label", "string", "measure",
+     f"IF {SC} = {q('Per million')} THEN STR(ROUND({cref('metricw')}, 1)) ELSE {fmt_int(METRIC_EXPR)} END",
+     needs=["iyear", "nkill", "nwound"], uses=["metricw"])
+calc("mtextw", "Ranked value text, total or per million", "string", "measure",
+     f"IF {SC} = {q('Per million')} THEN STR(ROUND({cref('metricw')}, 1)) + {q(' ')} + LOWER({RB}) + {q(' per million people a year')} "
+     f"ELSE {fmt_int(METRIC_EXPR)} + {q(' ')} + LOWER({RB}) END", needs=["iyear", "nkill", "nwound"], uses=["metricw"])
+calc("haspop", "Has population (shown in per million)", "boolean", "dimension",
+     f"{SC} = {q('Total')} OR NOT ISNULL({cref('popcum')})", uses=["popcum"])
+calc("scaleopt", "Scale option", "string", "dimension",
+     f"CASE {cref('rgroup')} WHEN {q('South Asia')} THEN {q('Total')} WHEN {q('Sub-Saharan Africa')} THEN {q('Per million')} END", uses=["rgroup"])
+calc("scalesel", "Scale option selected", "boolean", "dimension", f"{cref('scaleopt')} = {SC}", uses=["scaleopt"])
 calc("one", "Pill height", "real", "measure", "MIN(1)", needs=["iyear"])
 calc("mtext", "Ranked value text", "string", "measure",
      f"{fmt_int(METRIC_EXPR)} + {q(' ')} + LOWER({RB})", needs=["iyear", "nkill", "nwound"])
@@ -455,7 +507,7 @@ def ds_palette():
     return ("<style><style-rule element='mark'>" + enc("civ", BOOL) + enc("bomb", BOOL) + enc("top4", BOOL)
             + enc("rgroup", REG) + enc("wgroup", WPN) + enc("pickc", REG + [(q("Not selected"), DIM)])
             + enc("barc", BARC) + enc("barm", BARC) + enc("inyears", YRS)
-            + "".join(enc(k_, [("true", ACCENT), ("false", "#262624")]) for k_ in ("allsel", "allysel", "pickstate", "ranksel", "ovsel"))
+            + "".join(enc(k_, [("true", ACCENT), ("false", "#262624")]) for k_ in ("allsel", "allysel", "pickstate", "ranksel", "ovsel", "scalesel"))
 
             + "<encoding attr='color' field='[:Measure Names]' type='palette'>"
             + "".join(f"<map to='{col}'><bucket>&quot;{R(c)}&quot;</bucket></map>" for c, col in (("unka100", MUTED), ("unkw100", PALE), ("unkat100", HIGH))) + "</encoding>"
@@ -689,6 +741,14 @@ pill_sheet("Rank By", "rankopt", "ranksel", ["rankopt", "ranksel"], [],
                        + f"<manual-sort column='{R('rankopt')}' direction='ASC'><dictionary>" + "".join(f"<bucket>{q(v)}</bucket>" for v in RANK_VALUES) + "</dictionary></manual-sort>"),
            bg=TRACK)
 
+SCALE_VALUES = ("Total", "Per million")
+pill_sheet("Scale By", "scaleopt", "scalesel", ["scaleopt", "scalesel"], [],
+           tooltip([tt_run("Rank by ", muted=True), tt_field(R("scaleopt"))], HINT_ROW("Per million divides by World Bank population, countries of 1 million people or more")),
+           view_extra=(f"<filter class='categorical' column='{R('scaleopt')}'><groupfilter function='union' user:ui-domain='database' user:ui-enumeration='inclusive' user:ui-marker='enumerate'>"
+                       + "".join(f"<groupfilter function='member' level='[none:{cid('scaleopt')}:nk]' member='{q(v)}' />" for v in SCALE_VALUES) + "</groupfilter></filter>"
+                       + f"<manual-sort column='{R('scaleopt')}' direction='ASC'><dictionary>" + "".join(f"<bucket>{q(v)}</bucket>" for v in SCALE_VALUES) + "</dictionary></manual-sort>"),
+           bg=TRACK)
+
 sheets["Year Brush"] = worksheet(
     "Year Brush",
     deps(["iyear", "nkill"], ["yearq", "sumk"], ["inyears"]),
@@ -718,15 +778,16 @@ sheets["Deaths by Country"] = worksheet(
 
 sheets["Top Countries"] = worksheet(
     "Top Countries",
-    deps(["iyear", "nkill", "country"], ["sumk", "country"], ["inscope", "metric", "mtext"]) + SCOPE + topn(CT, "none:country_txt:nk", 10, METRIC_EXPR)
-    + f"<computed-sort column='{CT}' direction='DESC' using='{R('metric')}' />",
-    hide_axis((R("metric"), "cols")) + ink_header(CT, 160),
-    pane("Bar", f"<text column='{R('metric')}' />",
-         tooltip([tt_field(CT)], [tt_field(R("metric")), tt_run(" ", muted=True), tt_field(f"[Parameters].[Rank by]", False, True)],
+    deps(["iyear", "nkill", "nwound", "country"], ["sumk", "country"], ["inscope", "metricw", "mlabw", "mtextw", "popy", "popcum", "haspop"]) + SCOPE + bool_filter("haspop")
+    + topn(CT, "none:country_txt:nk", 10, f"IFNULL({METRICW_EXPR}, -1)")
+    + f"<computed-sort column='{CT}' direction='DESC' using='{R('metricw')}' />",
+    hide_axis((R("metricw"), "cols")) + ink_header(CT, 160)
+    + "<style-rule element='table'><format attr='show-null-value-warning' value='false' /></style-rule>",
+    pane("Bar", f"<text column='{R('mlabw')}' /><tooltip column='{R('mtextw')}' />",
+         tooltip([tt_field(CT)], [tt_field(R("mtextw"))],
                  HINT_ROW("Click to filter the totals")).replace("</formatted-text>", VIT("Country Trend") + "</formatted-text>")
-         + f"<customized-tooltip show-buttons='false'><formatted-text></formatted-text></customized-tooltip>"[0:0]
-         + label(R("metric")), size="0.55", labels=True, color=ACCENT),
-    CT, R("metric"))
+         + label(R("mlabw")), size="0.55", labels=True, color=ACCENT),
+    CT, R("metricw"))
 
 sheets["Region Slope"] = worksheet(
     "Region Slope",
@@ -1013,6 +1074,7 @@ def footer(note):
 
 SRC_NOTE = ("Source: START, Global Terrorism Database, June 2022 release, events from 2000 to 2020. Missing death counts "
             "(4.6% of events) are counted as 0, so totals are lower bounds. Notes has the full method.")
+SRC_NOTE_WHERE = SRC_NOTE.replace(" Notes has", " Population: World Bank, CC BY 4.0. Notes has")
 
 
 def outline(x, y, w, h, bg, border):
@@ -1133,17 +1195,20 @@ RW = X1 - RX
 WHERE_SPARKS = [("Spark Where Deaths", None, ""), ("Spark Where Attacks", None, ""), ("Spark Where Countries", None, "")]
 kpi_row(z, ["KPI Where Deaths", "KPI Where Attacks", "KPI Where Countries"], RX, Y_BODY, RW, h=104, sparks=WHERE_SPARKS, stack=True)
 TY = Y_BODY + 104 + G
-ix, iy, iw, ih = card(z, RX, TY, RW, 300, "Top ten countries", title_w=RW - 2 * P - 224)
-track(z, ix + iw - 216, TY + 16, 216, 20)
-z.append(sheet_zone("Rank By", ix + iw - 216, TY + 16, 216, 20))
+RBW, SCW = 186, 136   # Rank by (3 x 62) and Total / Per million (2 x 68) tracks share the title row
+ix, iy, iw, ih = card(z, RX, TY, RW, 300, "Top ten", title_w=iw_ - RBW - SCW - 16 if (iw_ := RW - 2 * P) else None)
+track(z, ix + iw - RBW, TY + 16, RBW, 20)
+z.append(sheet_zone("Rank By", ix + iw - RBW, TY + 16, RBW, 20))
+track(z, ix + iw - RBW - 8 - SCW, TY + 16, SCW, 20)
+z.append(sheet_zone("Scale By", ix + iw - RBW - 8 - SCW, TY + 16, SCW, 20))
 z.append(sheet_zone("Top Countries", ix, iy, iw, ih))
 SY = TY + 300 + G
 ix, iy, iw, ih = card(z, RX, SY, RW, Y_END - SY, "Middle East deaths fell 87% from 2016 to 2020")
 z.append(sheet_zone("Region Slope", ix, iy - 4, iw, ih + 4))
-z += footer(SRC_NOTE)
+z += footer(SRC_NOTE_WHERE)
 dash_zones["Where"] = z
 dash_sheets["Where"] = ["Where Headline", "Region Picker", "Year Brush", "Year Range", "Region Reset", "Year Reset", "Deaths by Country", "KPI Where Deaths", "KPI Where Attacks",
-                        "KPI Where Countries", "Top Countries", "Region Slope", "Rank By"] + [x[0] for x in WHERE_SPARKS]
+                        "KPI Where Countries", "Top Countries", "Region Slope", "Rank By", "Scale By"] + [x[0] for x in WHERE_SPARKS]
 
 # --- How ---
 z = nav("How")
@@ -1317,7 +1382,7 @@ def highlight_action(aid, caption, dashb, field, keep, on="on-select"):
 
 
 KEEP = {"Rank by": "s:LROOT:Deaths", "Region pick": "s:LROOT:All regions", "Start year": "i:2000", "End year": "i:2020", "Year pick": "i:0",
-        "Year shown": "s:LROOT:2000 to 2020"}
+        "Year shown": "s:LROOT:2000 to 2020", "Scale": "s:LROOT:Total"}
 
 
 def param_action(aid, caption, dashb, source, field, param, agg, clear):
@@ -1353,6 +1418,7 @@ pacts = [param_action("o_year", "Overview: pick a year", "Overview", "Deaths by 
          param_action("o_rr", "Overview: all regions", "Overview", "Overview Reset", R("allr"), "Region pick", "attr", None)]
 for pg in ("Where", "Overview"):
     pacts.append(param_action(f"{pg}_rank", f"{pg}: rank by", pg, "Rank By", R("rankopt"), "Rank by", "attr", None))
+pacts.append(param_action("Where_scale", "Where: total or per million", "Where", "Scale By", R("scaleopt"), "Scale", "attr", None))
 for pg in ("Where", "How", "Who"):
     pacts += [param_action(f"{pg}_reg", f"{pg}: pick a region", pg, "Region Picker", R("rgroup"), "Region pick", "attr", None),
               param_action(f"{pg}_y0", f"{pg}: first year", pg, "Year Brush", YQ, "Start year", "min", None),
