@@ -41,10 +41,10 @@ Every number here is asserted in [`notebooks/gtd_processing_and_eda.ipynb`](note
 
 - **Region and years.** On Where, How and Who, a control bar sets the region and the year range for all three pages. On Overview, clicking a region in the share chart sets the same region. Rankings, totals and headlines are recomputed inside the selection.
 - **Cross-filtering.** Clicking a country, attack type, weapon, target or group filters the other charts or the totals on that page.
-- **Dynamic text.** Each page's headline is computed from the selection, for example "In this selection, Nigeria had the most deaths: 7,775, or 58.3% of the total" for Sub-Saharan Africa in 2014.
+- **Dynamic text.** Each page's headline is computed from the selection, for example "Nigeria leads this selection with 7,775 deaths, 58.3% of the total" for Sub-Saharan Africa in 2014.
 - **Dynamic markers.** A pointer marks the deadliest country on the map, ▲ marks each group's deadliest year, and a ▼ marks the picked year on Overview.
 - **Peek charts.** Each Overview total and each Data at a glance item has a mini chart. A click opens the page with the full chart, and the hover text says which one.
-- **Rank by.** On Where, tabs rank countries and size the map circles by deaths, attacks or wounded.
+- **Measure switch.** Deaths, Attacks or Wounded: on Overview it sets what the yearly bars, the peak, the average band and the note show; on Where it ranks countries and sizes the map circles.
 - **Trend tooltips.** Hovering a country or a group shows its own deaths per year.
 - **Navigation.** A floating icon rail switches pages, and its download icon saves the current page as a PDF.
 
@@ -109,11 +109,13 @@ The course version was one dashboard with a filled map, a pie chart, unsorted ba
 
 ## Limitations
 
-- **Lower bounds.** Death and wounded totals undercount, because missing values are treated as 0.
+- **Lower bounds.** Death and wounded totals undercount, because missing values are treated as 0. Filling the 4.6% of missing death counts from similar attacks adds 1.8% to 9.2%; the 2014 peak and the shift to South Asia and Sub-Saharan Africa hold (notebook section 6). Missing counts are commoner after 2014, so the post-peak fall looks slightly steeper than it was.
+- **Counts, not rates.** The dashboard ranks countries by counts. Per person, Somalia, the Central African Republic and Libya rank far higher and Nigeria, Pakistan and India lower (notebook section 7, World Bank population).
 - **Coverage.** The GTD is built from news reports, so coverage varies by country and year.
 - **Attribution.** Attribution improved over time: unattributed deaths fell from 67% in 2006 to 12% in 2020. Comparing named groups across years partly reflects that.
 - **Perpetrators counted.** Deaths include perpetrators, as the GTD records them.
 - **No causes.** The dashboard describes patterns. It does not model why they happen.
+- **Not yet tested with users.** [`docs/usability-test-plan.md`](docs/usability-test-plan.md) sets out a five-to-eight person study with scored tasks and the System Usability Scale; its results tables stay empty until it is run. There is no evidence of adoption, because no organisation uses the dashboard.
 
 ## Reproducing it
 

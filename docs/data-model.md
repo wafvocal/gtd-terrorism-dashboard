@@ -27,7 +27,7 @@ Low-cardinality fields (9 to 22 values) are used as colour or as short ranked li
 | End year | integer | 2020 | the same selection (maximum), or All |
 | Year pick | integer | 0 (all years) | clicking a bar on Overview |
 | Year shown | string | 2000 to 2020 | the same click, as text for the "Totals for" label |
-| Rank by | string | Deaths | the Deaths, Attacks or Wounded tabs on Where |
+| Rank by | string | Deaths | the Deaths, Attacks or Wounded tabs on Overview and Where |
 
 ## The scope filter
 
@@ -53,11 +53,11 @@ An earlier version used ordinary filter actions for the region control. Tableau 
 | Overview | a region in the share chart or its legend, or All regions | sets Region pick; the totals, bars and notes on Overview follow, and the choice carries to Where, How and Who |
 | Where, How, Who | a region, or All | sets Region pick for all three pages |
 | Where, How, Who | one or more years in the year strip, or All | sets Start year and End year for all three pages |
-| Where | a country on the map or in the ranking | filters the three totals; highlights the country in both charts |
+| Where | a country on the map or in the ranking | filters the three totals; a click in the ranking highlights the country on the map |
 | How | an attack type, weapon or target | filters the other two charts and the three totals |
-| Who | a group in the heatmap or dot plot | filters the group profile; hovering highlights the group in both charts |
+| Who | a group in the heatmap or dot plot | filters the group profile |
 
-| Where | Deaths, Attacks or Wounded in the Rank by tabs | sets Rank by; the country ranking, its Top N and the map circles follow |
+| Overview, Where | Deaths, Attacks or Wounded in the Rank by tabs | sets Rank by; the Overview year bars, peak, average band and note, and the Where ranking, its Top N and the map circles follow |
 | Overview, Notes | a peek chart | opens the page with its full chart (a transparent navigation button over the chart) |
 
 Selections in a control never reset another control. Clearing a selection keeps the current value, and the All chips reset region and years explicitly. Resetting on clear did not work: clicking any other chart clears the control's selection, which reset the region every time the years changed.
