@@ -71,7 +71,7 @@ How the parameters, context filter and actions fit together is in [`docs/data-mo
 
   No two charts of the same type sit side by side, and there are no pie or dual-axis charts.
 - **One signal colour.** Crimson marks what the reader should look at (the 2014 and 2015 peak, bombings, private citizens, Sub-Saharan Africa). Salmon is the second accent. Everything else is grey on a near-black background. Red against grey stays readable for colour-blind viewers.
-- **A fixed grid.** The layout uses a 40 px outer margin on all sides, 24 px gutters and 20 px padding inside every card. Cards have 12 px rounded corners and a soft shadow; Tableau Public cannot round dashboard objects, so the build draws each card, track and the sidebar as a PNG behind the charts. Controls sit in the same place and size on each page they appear on.
+- **A fixed grid.** The layout uses a 40 px outer margin on all sides, 24 px gutters and 20 px padding inside every card. Content sits 20 px inside every card, legends sit 8 px from their charts, and `build/check_layout.py` fails the build on any deviation. Cards have 12 px rounded corners and a soft bottom shadow. Tableau Public cannot round dashboard objects, so each card is a solid body with two thin rounded image bands; whole-card images drifted by up to 12 px when Tableau scaled the page unevenly. Controls sit in the same place and size on each page they appear on.
 - **Honest numbers.** Totals are labelled as lower bounds, doubtful events are disclosed, and the Notes page lists what the data cannot show.
 
 ## Data and processing
@@ -135,6 +135,8 @@ GTD_THEME=light GTD_IMAGE_DIR=dashboard/Image python build/build_twb.py original
 GTD_MERGE_LIGHT=light.twb python build/build_twb.py original/GTD_v2_course.twb dashboard/gtd_dashboard.twb
 # 4. optional: validate against Tableau's schema (download it from tableau/tableau-document-schemas)
 python build/xsdcheck.py dashboard/gtd_dashboard.twb path/to/schemas
+# 5. layout audit: margins, gaps, insets and spacing inside every card (exits 1 on any deviation)
+python build/check_layout.py dashboard/gtd_dashboard.twb
 ```
 
 Open `dashboard/gtd_dashboard.twb` in Tableau, point the connection at `data/gtd_cleaned_for_tableau.csv`, and create an extract. Before publishing to Tableau Public, turn off workbook downloads so the GTD rows are not redistributed.
