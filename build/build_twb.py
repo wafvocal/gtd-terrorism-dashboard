@@ -594,7 +594,8 @@ def text_sheet(name, ref, view_extra, calcs, cols=(), insts=(), size=11, color=P
 def kpi(name, ref, label_parts, fmt, calcs=(), cols=(), insts=(), view_extra="", big=22, badge=None, inline=False):
     """KPI tile; label_parts is [(text, emphasised)]: the emphasised words are what differs between tiles.
     badge: a KPI calc key whose _up, _dn and _nt calcs add a change line under the number."""
-    lab = "".join(run_(escape(t), INK if e else MUTED, 10, FONT_B if e else FONT) for t, e in label_parts)
+    # numbers first: the label follows in muted text, its distinguishing words in the bold face
+    lab = "".join(run_(escape(t), MUTED, 10, FONT_B if e else FONT) for t, e in label_parts)
     plain = "".join(t for t, _ in label_parts)
     extra_enc, badge_runs = "", ""
     if badge:
@@ -606,7 +607,7 @@ def kpi(name, ref, label_parts, fmt, calcs=(), cols=(), insts=(), view_extra="",
     p = pane("Text", f"<text column='{ref}' />" + extra_enc,
              tooltip([tt_run(escape(plain), muted=True)], [tt_field(ref)])
              + label_runs(f"<run fontcolor='{INK}' fontname='{FONT_B}' fontsize='{big}'><![CDATA[<{ref}>]]>\u2009</run>" + lab if inline else
-                          f"{lab}{NL}<run fontcolor='{INK}' fontname='{FONT_B}' fontsize='{big}'><![CDATA[<{ref}>]]></run>{badge_runs}"),
+                          f"<run fontcolor='{INK}' fontname='{FONT_B}' fontsize='{big}'><![CDATA[<{ref}>]]></run>{NL}{lab}{badge_runs}"),
              labels=True, cull=False)
     st = (f"<style-rule element='cell'><format attr='text-align' value='left' /><format attr='vertical-align' value='center' />"
           f"<format attr='text-format' field='{ref}' value='{fmt}' /></style-rule>")
@@ -654,10 +655,10 @@ sheets["Region Legend"] = worksheet(
 text_sheet("Year Range", R("yrange"), "", ["yrange"], size=10, color=INK, bg=TB_BG)
 text_sheet("Year Note", R("ynote"), REGION, ["ynote", "inregion"], size=10, bg=CARD)
 text_sheet("Peak Note", R("pnote"), REGION, ["pnote", "inregion"], size=10, color=MUTED, bg=CARD)
-kpi("KPI Deaths", R("kd"), [("Deaths", True)], "n#,##0", ["kd", "inregion"], view_extra=REGION, big=20, badge="kd")
-kpi("KPI Attacks", R("ka"), [("Attacks", True)], "n#,##0", ["ka", "inregion"], view_extra=REGION, big=20, badge="ka")
-kpi("KPI Wounded", R("kw"), [("Wounded", True)], "n#,##0", ["kw", "inregion"], view_extra=REGION, big=20, badge="kw")
-kpi("KPI Per Attack", R("kdpa"), [("Deaths", False), (" per attack", True)], "n#,##0.00", ["kdpa", "inregion"], view_extra=REGION, big=20, badge="kdpa")
+kpi("KPI Deaths", R("kd"), [("deaths", True)], "n#,##0", ["kd", "inregion"], view_extra=REGION, big=20, badge="kd")
+kpi("KPI Attacks", R("ka"), [("attacks", True)], "n#,##0", ["ka", "inregion"], view_extra=REGION, big=20, badge="ka")
+kpi("KPI Wounded", R("kw"), [("wounded", True)], "n#,##0", ["kw", "inregion"], view_extra=REGION, big=20, badge="kw")
+kpi("KPI Per Attack", R("kdpa"), [("deaths", False), (" per attack", True)], "n#,##0.00", ["kdpa", "inregion"], view_extra=REGION, big=20, badge="kdpa")
 
 def spark(name, mark, ref, view_extra, calcs, cols, insts, tip_label, hint, color=None, colorby=None, size=None, bg=CARD, fmt="n#,##0"):
     """A peek chart: no axes, one measure by year, a tooltip that says where a click goes."""
@@ -840,9 +841,9 @@ sheets["Region Slope"] = worksheet(
     R("rgroup"), "")
 
 text_sheet("Where Headline", R("hl_where"), SCOPE + topn(CT, "none:country_txt:nk", 1), ["hl_where", "inscope"], ["country"], ["country"])
-kpi("KPI Where Deaths", K, [("Deaths", True)], "n#,##0", ["inscope"], ["iyear", "nkill"], ["sumk"], SCOPE, big=18)
-kpi("KPI Where Attacks", CNTREF, [("Attacks", True)], "n#,##0", ["inscope"], ["iyear", "obj"], ["cnt"], SCOPE, big=18)
-kpi("KPI Where Countries", R("ctry"), [("Countries", True)], "n#,##0", ["inscope", "ctry"], ["iyear"], [], SCOPE, big=18)
+kpi("KPI Where Deaths", K, [("deaths", True)], "n#,##0", ["inscope"], ["iyear", "nkill"], ["sumk"], SCOPE, big=18)
+kpi("KPI Where Attacks", CNTREF, [("attacks", True)], "n#,##0", ["inscope"], ["iyear", "obj"], ["cnt"], SCOPE, big=18)
+kpi("KPI Where Countries", R("ctry"), [("countries", True)], "n#,##0", ["inscope", "ctry"], ["iyear"], [], SCOPE, big=18)
 
 # ===================== How =====================
 DPA = R("dpa")
@@ -892,9 +893,9 @@ sheets["Targets"] = worksheet(
     TG, R("tsh_d"))
 
 text_sheet("How Headline", R("hl_how"), SCOPE + topn(A, "none:attacktype1_txt:nk", 1), ["hl_how", "inscope"], ["attack"], ["attack"])
-kpi("KPI How Deaths", K, [("Deaths", True)], "n#,##0", ["inscope"], ["iyear", "nkill"], ["sumk"], SCOPE, big=18)
-kpi("KPI How Attacks", CNTREF, [("Attacks", True)], "n#,##0", ["inscope"], ["iyear", "obj"], ["cnt"], SCOPE, big=18)
-kpi("KPI How Per Attack", DPA, [("Deaths", False), (" per attack", True)], "n#,##0.00", ["inscope", "dpa"], [], [], SCOPE, big=18)
+kpi("KPI How Deaths", K, [("deaths", True)], "n#,##0", ["inscope"], ["iyear", "nkill"], ["sumk"], SCOPE, big=18)
+kpi("KPI How Attacks", CNTREF, [("attacks", True)], "n#,##0", ["inscope"], ["iyear", "obj"], ["cnt"], SCOPE, big=18)
+kpi("KPI How Per Attack", DPA, [("deaths", False), (" per attack", True)], "n#,##0.00", ["inscope", "dpa"], [], [], SCOPE, big=18)
 
 # ===================== Who =====================
 sheets["Group Heatmap"] = worksheet(
