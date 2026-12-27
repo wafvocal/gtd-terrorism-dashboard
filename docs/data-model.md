@@ -28,6 +28,7 @@ Low-cardinality fields (9 to 22 values) are used as colour or as short ranked li
 | Year pick | integer | 0 (all years) | clicking a bar on Overview |
 | Year shown | string | 2000 to 2020 | the same click, as text for the "Totals for" label |
 | Rank by | string | Deaths | the Deaths, Attacks or Wounded tabs on Overview and Where |
+| Scale | string | Total | the Total or Per million tabs on the Where ranking |
 
 ## The scope filter
 
@@ -58,6 +59,7 @@ An earlier version used ordinary filter actions for the region control. Tableau 
 | Who | a group in the heatmap or dot plot | filters the group profile |
 
 | Overview, Where | Deaths, Attacks or Wounded in the Rank by tabs | sets Rank by; the Overview year bars, peak, average band and note, and the Where ranking, its Top N and the map circles follow |
+| Where | Total or Per million in the Scale tabs | sets Scale; the ranking divides each country's Rank by measure by its population over the selected years and drops countries under 1 million people |
 | Overview, Notes | a peek chart | opens the page with its full chart (a transparent navigation button over the chart) |
 
 Selections in a control never reset another control. Clearing a selection keeps the current value, and the All chips reset region and years explicitly. Resetting on clear did not work: clicking any other chart clears the control's selection, which reset the region every time the years changed.
@@ -74,3 +76,7 @@ Selections in a control never reset another control. Clearing a selection keeps 
 | Group profile | `All perpetrators` or the selected group's name, with its deaths, attacks, deaths per attack and years with attacks |
 
 Numbers inside text formulas are formatted with a small helper that adds the thousands comma, because `STR()` does not.
+
+## Population
+
+Tableau cannot blend the population file onto the GTD extract without a second data source, so the build writes each country's World Bank population into one calculated field (`Population running total`). It holds a running total in thousands for 2000 to 2020, eight digits a year. Person-years for the selected years are the running total at the end year minus the total for the year before the start year, so the rate is the measure times 1,000 divided by person-years, in events per million people a year. The source is `reference/worldbank_population_2000_2020.csv`; 24 GTD spellings are mapped to World Bank names in `build/build_twb.py`.

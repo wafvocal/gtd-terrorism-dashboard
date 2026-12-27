@@ -45,6 +45,7 @@ Every number here is asserted in [`notebooks/gtd_processing_and_eda.ipynb`](note
 - **Dynamic markers.** A pointer marks the deadliest country on the map, ▲ marks each group's deadliest year, and a ▼ marks the picked year on Overview.
 - **Peek charts.** Each Overview total and each Data at a glance item has a mini chart. A click opens the page with the full chart, and the hover text says which one.
 - **Measure switch.** Deaths, Attacks or Wounded: on Overview it sets what the yearly bars, the peak, the average band and the note show; on Where it ranks countries and sizes the map circles.
+- **Per person.** A Total / Per million switch on the Where ranking divides each country's count by its World Bank population over the selected years. Per million deaths a year, Somalia moves to 3rd and Nigeria leaves the top ten. Countries under 1 million people are left out of that view, since a few deaths would swing their rate.
 - **Trend tooltips.** Hovering a country or a group shows its own deaths per year.
 - **Navigation.** A floating icon rail switches pages, and its download icon saves the current page as a PDF.
 
@@ -110,7 +111,7 @@ The course version was one dashboard with a filled map, a pie chart, unsorted ba
 ## Limitations
 
 - **Lower bounds.** Death and wounded totals undercount, because missing values are treated as 0. Filling the 4.6% of missing death counts from similar attacks adds 1.8% to 9.2%; the 2014 peak and the shift to South Asia and Sub-Saharan Africa hold (notebook section 6). Missing counts are commoner after 2014, which makes the post-peak fall look slightly steeper than it was.
-- **Counts, not rates.** The dashboard ranks countries by counts. Per person, Somalia, the Central African Republic and Libya rank far higher and Nigeria, Pakistan and India lower (notebook section 7, World Bank population).
+- **Counts and rates.** The map and headlines use counts. The per-million ranking uses World Bank population (CC BY 4.0), and five GTD entries with no World Bank match (International, Serbia-Montenegro, Taiwan, Western Sahara, Yugoslavia, 19 deaths) appear only in counts.
 - **Coverage.** The GTD is built from news reports, so coverage varies by country and year.
 - **Attribution.** Attribution improved over time: unattributed deaths fell from 67% in 2006 to 12% in 2020. Comparing named groups across years partly reflects that.
 - **Perpetrators counted.** Deaths include perpetrators, as the GTD records them.

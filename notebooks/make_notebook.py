@@ -174,7 +174,7 @@ by_c = by_c[avg_pop.reindex(by_c.index) >= 1e6].dropna()
 by_c["rank_by_deaths"] = by_c.deaths.rank(ascending=False, method="min").astype(int)
 by_c["rank_per_person"] = by_c.per_million_per_year.rank(ascending=False, method="min").astype(int)
 by_c.sort_values("per_million_per_year", ascending=False).head(12).round(1)"""),
-    md("""Per person, Iraq and Afghanistan still lead, at about 119 and 110 deaths per million people a year. Somalia moves from 6th to 3rd, the Central African Republic from 24th to 5th and Libya from 20th to 7th. Nigeria falls from 3rd to 11th, and Pakistan and India, 4th and 8th on counts, drop out of the top twelve. The dashboard ranks by counts, so its ranking measures where most deaths happened and this table measures risk per person."""),
+    md("""Per person, Iraq and Afghanistan still lead, at about 119 and 110 deaths per million people a year. Somalia moves from 6th to 3rd, the Central African Republic from 24th to 5th and Libya from 20th to 7th. Nigeria falls from 3rd to 11th, and Pakistan and India, 4th and 8th on counts, drop out of the top twelve. The Where page shows both: its Total tab ranks where most deaths happened, and its Per million tab gives this table's risk per person."""),
     md("""## 8. Every figure the dashboard quotes
 
 Each line below asserts one number used in a title, callout, card, headline or note. If the data or the cleaning changes, the cell fails and the text on the dashboard has to be updated."""),
