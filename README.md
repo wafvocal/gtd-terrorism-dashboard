@@ -36,6 +36,8 @@ Every number here is asserted in [`notebooks/gtd_processing_and_eda.ipynb`](note
 | ![Where page](docs/screenshots/where.png) | ![How page](docs/screenshots/how.png) |
 | **Who** | **Notes** |
 | ![Who page](docs/screenshots/who.png) | ![Notes page](docs/screenshots/notes.png) |
+| **Overview, light** | **Where, light** |
+| ![Overview page, light theme](docs/screenshots/overview-light.png) | ![Where page, light theme](docs/screenshots/where-light.png) |
 
 ### Interactivity
 
@@ -46,6 +48,7 @@ Every number here is asserted in [`notebooks/gtd_processing_and_eda.ipynb`](note
 - **Peek charts.** Each Overview total and each Data at a glance item has a mini chart. A click opens the page with the full chart, and the hover text says which one.
 - **Measure switch.** Deaths, Attacks or Wounded: on Overview it sets what the yearly bars, the peak, the average band and the note show; on Where it ranks countries and sizes the map circles.
 - **Per person.** A Total / Per million switch on the Where ranking divides each country's count by its World Bank population over the selected years. Per million deaths a year, Somalia moves to 3rd and Nigeria leaves the top ten. Countries under 1 million people are left out of that view, since a few deaths would swing their rate.
+- **Dark or light.** A sun or moon at the bottom of the rail opens the same page in the other theme. Each theme is a full set of pages built from one palette, because Tableau cannot restyle backgrounds and text from a setting.
 - **Trend tooltips.** Hovering a country or a group shows its own deaths per year.
 - **Navigation.** A floating icon rail switches pages, and its download icon saves the current page as a PDF.
 
@@ -127,7 +130,8 @@ python notebooks/make_notebook.py
 jupyter nbconvert --to notebook --execute --inplace notebooks/gtd_processing_and_eda.ipynb
 # 3. regenerate the workbook and its navigation art
 python build/make_icons.py dashboard/Image
-python build/build_twb.py original/GTD_v2_course.twb dashboard/gtd_dashboard.twb
+GTD_THEME=light python build/build_twb.py original/GTD_v2_course.twb light.twb
+GTD_MERGE_LIGHT=light.twb python build/build_twb.py original/GTD_v2_course.twb dashboard/gtd_dashboard.twb
 # 4. optional: validate against Tableau's schema (download it from tableau/tableau-document-schemas)
 python build/xsdcheck.py dashboard/gtd_dashboard.twb path/to/schemas
 ```
