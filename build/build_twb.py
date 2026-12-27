@@ -1247,7 +1247,7 @@ def kpi_row(z, names, x, y, w, h=76, sparks=None, stack=False):
             z.append(sheet_zone(nm, ix, iy, iw, 60))
             z.append(sheet_zone(sparks[i][0], ix, iy + 60 + GI, iw, ih - 60 - GI))
         elif sparks:
-            sw = iw * 40 // 100
+            sw = iw * 30 // 100
             z.append(sheet_zone(nm, ix, iy, iw - sw - 12, ih))
             # the spark spans the text block's ink: its top meets the number's cap height, its baseline the last text line
             st_, sb_ = 5, 4
@@ -1276,7 +1276,7 @@ OV_PEEKS = [("Spark Deaths", "Where", "See where these deaths happened (Where pa
             ("Spark Wounded", "How", "See who was hit (How page)"),
             ("Spark Per Attack", "Who", "See deaths per attack by group (Who page)")]
 OV_SPARKS = [p_[0] for p_ in OV_PEEKS]
-KH = 112
+KH = 128
 kpi_row(z, ["KPI Deaths", "KPI Attacks", "KPI Wounded", "KPI Per Attack"], X0, Y_BAR, CW, h=KH, sparks=OV_PEEKS)
 HW = cols(X0, CW, 3)[1][0] + cols(X0, CW, 3)[1][1] - X0   # chart card spans two of the three finding cards below, so the gutters line up
 BY = Y_BAR + KH + G
