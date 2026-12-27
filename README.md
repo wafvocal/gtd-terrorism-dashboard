@@ -109,13 +109,13 @@ The course version was one dashboard with a filled map, a pie chart, unsorted ba
 
 ## Limitations
 
-- **Lower bounds.** Death and wounded totals undercount, because missing values are treated as 0. Filling the 4.6% of missing death counts from similar attacks adds 1.8% to 9.2%; the 2014 peak and the shift to South Asia and Sub-Saharan Africa hold (notebook section 6). Missing counts are commoner after 2014, so the post-peak fall looks slightly steeper than it was.
+- **Lower bounds.** Death and wounded totals undercount, because missing values are treated as 0. Filling the 4.6% of missing death counts from similar attacks adds 1.8% to 9.2%; the 2014 peak and the shift to South Asia and Sub-Saharan Africa hold (notebook section 6). Missing counts are commoner after 2014, which makes the post-peak fall look slightly steeper than it was.
 - **Counts, not rates.** The dashboard ranks countries by counts. Per person, Somalia, the Central African Republic and Libya rank far higher and Nigeria, Pakistan and India lower (notebook section 7, World Bank population).
 - **Coverage.** The GTD is built from news reports, so coverage varies by country and year.
 - **Attribution.** Attribution improved over time: unattributed deaths fell from 67% in 2006 to 12% in 2020. Comparing named groups across years partly reflects that.
 - **Perpetrators counted.** Deaths include perpetrators, as the GTD records them.
 - **No causes.** The dashboard describes patterns. It does not model why they happen.
-- **Not yet tested with users.** [`docs/usability-test-plan.md`](docs/usability-test-plan.md) sets out a five-to-eight person study with scored tasks and the System Usability Scale; its results tables stay empty until it is run. There is no evidence of adoption, because no organisation uses the dashboard.
+- **User testing.** [`docs/usability-test-plan.md`](docs/usability-test-plan.md) sets out a study with five to eight people, eight scored tasks and the System Usability Scale. Its results tables stay empty until the sessions are run, and adoption evidence will come from the same study and from Tableau Public's view counts.
 
 ## Reproducing it
 

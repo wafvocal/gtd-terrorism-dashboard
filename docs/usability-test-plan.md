@@ -1,6 +1,6 @@
 # Usability test plan
 
-The dashboard has not been tested with its intended users yet. This plan sets out a small study that can be run in a week, and the tables below are empty until sessions take place. No results are reported here before they exist.
+Testing the dashboard with its intended readers is the next step, and this plan sets out a small study that fits in a week. The results tables below stay empty until the sessions take place, so every entry in them will come from a real session.
 
 ## Goal
 
@@ -14,13 +14,13 @@ Five to eight people, which is enough to surface most usability problems in a sm
 - two or three people who work with data or policy (an analyst, an NGO staffer, a researcher);
 - one or two people who have never used Tableau.
 
-Record only each participant's role and Tableau experience, never names. Ask for consent to take notes and to time tasks.
+Record each participant's role and Tableau experience and keep names out of the notes. Ask for consent before taking notes and timing tasks.
 
 ## Setup
 
 - The published Tableau Public link, opened in a desktop browser at full screen.
 - One session per person, 20 to 25 minutes, in person or on a video call with screen sharing.
-- The facilitator reads each task aloud, does not help, and notes time, the path taken and anything said.
+- The facilitator reads each task aloud, stays silent while the participant works, and notes the time, the path taken and anything said.
 
 ## Tasks
 
@@ -72,4 +72,4 @@ List each problem with how many participants hit it, fix the ones that stopped a
 
 ## Adoption and impact
 
-This is a portfolio project with no organisation using it, so there is no evidence of adoption or of decisions it changed. Two honest ways to gather some: Tableau Public shows view and favourite counts for a published viz, and the study above can ask each participant whether they would use it, and for what. Report those numbers as they are, small or not.
+As a portfolio project, the dashboard has yet to be adopted by an organisation, so evidence of use has to be collected from scratch. Tableau Public records view and favourite counts for a published viz, and the study above can ask each participant whether they would use the dashboard and for what purpose. Both numbers should be reported as they come out, however small.
