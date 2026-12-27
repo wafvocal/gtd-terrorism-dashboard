@@ -20,7 +20,7 @@ This notebook prepares the data behind the Tableau dashboard and checks every fi
 2. Profile data quality: missing values, cardinality, coded zeros and doubtful events.
 3. Clean: keep events from 2000 on, count missing deaths and wounded as 0, export for Tableau.
 4. Explore the patterns each dashboard page shows.
-5. Fit the trend lines the dashboard draws, before and after each peak.
+5. Fit straight-line trends before and after each peak (analysis only; the dashboard does not draw them).
 6. Test how much the missing death counts could change the totals.
 7. Compare countries per person, using World Bank population.
 8. Assert every number used in a title, card, callout or note.
@@ -47,7 +47,7 @@ df = raw[KEEP + PROFILE_ONLY].copy()
 print(f"kept {len(KEEP)} of {raw.shape[1]} columns for the dashboard, plus {PROFILE_ONLY} for profiling")"""),
     md("""## 2. Data quality profile
 
-Missing values and cardinality are measured on the years the dashboard covers (2000 to 2020). The GTD codes an unknown month or day as 0 rather than leaving it blank, so those are counted separately."""),
+Missing values and cardinality are measured on the years the dashboard covers (2000 to 2020). The GTD codes an unknown month or day as 0, so those zeros are counted separately from blanks."""),
     code("""scope = df[df.iyear >= 2000]
 profile = pd.DataFrame({
     "dtype": scope[KEEP].dtypes.astype(str),
@@ -61,7 +61,7 @@ print(f"doubtful terrorism (doubtterr = 1): {(scope.doubtterr == 1).mean():.2%}"
 print(f"perpetrator 'Unknown': {(scope.gname == 'Unknown').mean():.2%} of events")
 print(f"events with a missing death count: {scope.nkill.isna().mean():.2%}")
 print(f"events with a missing wounded count: {scope.nwound.isna().mean():.2%}")"""),
-    md("""**Cardinality.** Region (12), attack type (9), weapon (12) and target type (22) are low-cardinality fields that work as colour or as a short ranked list. Country (171) works on a map or as a Top N list. Perpetrator group has 1,686 values with a long tail, so the dashboard shows the eight deadliest named groups and keeps the rest in the totals. City and province have thousands of values and are not used."""),
+    md("""**Cardinality.** Region (12), attack type (9), weapon (12) and target type (22) are low-cardinality fields that work as colour or as a short ranked list. Country (171) works on a map or as a Top N list. Perpetrator group has 1,686 values with a long tail, so the dashboard shows the eight deadliest named groups and keeps the rest in the totals. City and province (thousands of values each) stay out of the dashboard."""),
     code("""groups = scope.gname.value_counts()
 print(f"groups: {groups.size:,}; groups with a single attack: {(groups == 1).sum():,}")
 print(f"top 8 named groups' share of named-group deaths: "
@@ -104,7 +104,7 @@ g.sort_values("deaths", ascending=False).head(8)"""),
 (unk_year.u / unk_year.nkill * 100).round(1).rename("unattributed_deaths_pct")"""),
     md("""## 5. Trend lines
 
-Two series get straight-line fits, one on each side of their peak. Each fit covers one side of a peak, because one line through a rise and a fall describes neither: an ordinary least squares fit of deaths on year for 2012 to 2020 has R² = 0.02.
+Two series get separate straight-line fits on each side of their peak. A single line through a rise and a fall describes neither: an ordinary least squares fit of deaths on year for 2012 to 2020 has R² = 0.02.
 
 - **Deaths per year.** One fit before the 2014 peak (2000 to 2013) and one after (2015 to 2020). The peak year is left out of both, as it is in the chart, where it has its own colour.
 - **Share of deaths with no known perpetrator.** One fit up to its 2006 peak (2000 to 2006) and one after (2007 to 2020).
@@ -129,10 +129,10 @@ fits = pd.DataFrame({
     "unattributed share, all years (points)": trend(unk_pct, 2000, 2020),
 }).T
 fits.round({"slope_per_year": 2, "ci_low": 2, "ci_high": 2, "r2": 2, "p": 4})"""),
-    md("""The fits on each side of a peak are significant at the 5% level and explain 57% to 86% of the yearly variation. The single lines through a peak explain almost nothing (R² 0.02 and 0.15), which is why the fits are split. The dashboard does not draw these lines: they added clutter without changing what the charts already show, so they stay here as analysis."""),
+    md("""The fits on each side of a peak are significant at the 5% level and explain 57% to 86% of the yearly variation. Single lines through a peak explain 2% and 15% of the variation (R² 0.02 and 0.15), which is why the fits are split. The fits stay in this notebook as analysis; on the dashboard they added clutter without changing what the charts show."""),
     md("""## 6. Sensitivity: missing death counts
 
-Death counts are missing for 4.6% of events, and the dashboard counts them as 0, which makes its totals lower bounds. This section fills the gaps with the median or the mean deaths of similar events (same attack type, then also region, then also country and year) to see how far the totals and the main findings could move."""),
+Death counts are missing for 4.6% of events. The dashboard counts them as 0, so its totals are lower bounds. This section fills each gap with the median or mean deaths of similar events (same attack type, then also region, then also country and year) and measures how far the totals and the main findings move."""),
     code("""base = scope.nkill.fillna(0)
 rows = []
 for label, keys in [("attack type", ["attacktype1_txt"]), ("attack type and region", ["attacktype1_txt", "region_txt"]),
@@ -155,7 +155,7 @@ print(missing_by_year.to_dict())"""),
     md("""Filling the gaps raises total deaths by 1.8% to 9.2%, depending on the method. The 2014 peak and the shift to South Asia and Sub-Saharan Africa hold under every fill. Missing counts are rarer before 2012 (at most 3.1% of events a year) than after 2014 (5.6% to 8.0%), so counting them as 0 makes the decline after the peak look slightly steeper than it was."""),
     md("""## 7. Deaths per person
 
-Large countries rank high on raw counts partly because of their size, so this section divides each country's deaths by its population (World Bank, `reference/worldbank_population_2000_2020.csv`) to give deaths per million people per year, 2000 to 2020. GTD names are matched to World Bank ISO codes. Five GTD entries (International, Serbia-Montenegro, Taiwan, Western Sahara, Yugoslavia) lack a World Bank code and hold 19 deaths between them, and the comparison keeps countries of at least 1 million people, where a handful of deaths cannot swing the rate."""),
+Large countries rank high on raw counts partly because of their size, so this section divides each country's deaths by its population (World Bank, `reference/worldbank_population_2000_2020.csv`) to give deaths per million people per year, 2000 to 2020. GTD names are matched to World Bank ISO codes. Five GTD entries (International, Serbia-Montenegro, Taiwan, Western Sahara, Yugoslavia) lack a World Bank code; they hold 19 deaths between them. The comparison keeps countries of at least 1 million people, where a handful of deaths cannot swing the rate."""),
     code("""pop = pd.read_csv(Path(os.environ.get("POP_CSV", "../reference/worldbank_population_2000_2020.csv")))
 ISO = dict(zip(pop.wb_name, pop.iso3))
 ISO.update({"Bahamas": "BHS", "Bosnia-Herzegovina": "BIH", "Czech Republic": "CZE", "Democratic Republic of the Congo": "COD",
