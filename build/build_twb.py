@@ -31,7 +31,7 @@ if LIGHT:
     PAPER, CARD, INK, MUTED, GREY = "#f3f1ec", "#ffffff", "#1b1b1a", "#6b6964", "#c9c5bd"
     ACCENT, HIGH, PALE, MID, RULE, DIM = "#d7263d", "#e8825a", "#4f4c48", "#9a978f", "#e4e1db", "#e6e3dd"
     TRK, BAND, OUTL, MAPSTYLE, IMGP = "#e7e4de", "#f1eee9", "#d9d5ce", "light", "l_"
-    CARD_EDGE, SHADOW_A = "#e8e5df", 26
+    CARD_EDGE, SHADOW_A = "#e8e5df", 34
     HEAT = ("#f9ecea", "#d7263d", "#5c0d18")
 else:
     PAPER, CARD, INK, MUTED, GREY = "#121212", "#1b1b1a", "#f2efe9", "#8c8a85", "#55534f"
@@ -41,6 +41,15 @@ else:
     HEAT = ("#2b1a1c", "#d7263d", "#ffd7c2")
 TT_INK, TT_MUTED = "#1a1a1a", "#6b6966"
 RADIUS = 12
+GI = 8                # gap between a legend or note and the chart it belongs to
+TITLE_H = 24          # card title row; segmented controls in it share the same 22 px line
+
+
+def cols(x, w, n, gap=None):
+    """n columns that fill w exactly with equal gaps; the last column takes the rounding remainder."""
+    gap = G if gap is None else gap
+    cw = (w - (n - 1) * gap) // n
+    return [(x + i * (cw + gap), cw if i < n - 1 else w - (n - 1) * (cw + gap)) for i in range(n)]
 CMP1, CMP2 = (PALE, "#a9a59d") if LIGHT else (MUTED, PALE)   # completeness lines: perpetrator, weapon
 FONT, FONT_B, FONT_X = "Tableau Book", "Tableau Semibold", "Tableau Bold"
 W_PX, H_PX = 1400, 960
@@ -53,7 +62,7 @@ RAIL_X, RAIL_W, SLOT, TOP = M, 68, 64, 16
 X0 = RAIL_X + RAIL_W + G
 X1 = W_PX - M
 CW = X1 - X0
-Y_TITLE, Y_DEK, Y_BAR, Y_BODY = M - 6, 100, 146, 226
+Y_TITLE, Y_DEK, Y_BAR, Y_BODY = M, 102, 146, 226
 Y_END = H_PX - M - 40
 RAIL_Y, RAIL_H = M, Y_END - M     # the rail runs the full content height, top margin to the last card
 Y_FOOT = H_PX - M - 16
@@ -999,41 +1008,59 @@ def box(x, y, w, h, color):
     return zone(x, y, w, h, f"type-v2='empty'><zone-style><format attr='background-color' value='{color}' /><format attr='margin' value='0' /></zone-style></zone>")
 
 
-# Tableau Public refuses corner-radius on dashboard objects, so rounded shapes are drawn as images:
-# each card, track and button outline is a PNG made at build time (2x, with its own soft shadow).
+# Tableau Public refuses corner-radius on dashboard objects, so rounded shapes are built from parts:
+# a solid box for the body and the side edges (these stretch exactly with the layout), and two thin images for the
+# rounded top and bottom bands (the bottom one carries the soft shadow). Images keep their aspect ratio when Tableau
+# scales a dashboard unevenly, so only thin bands are images: they can drift by under a pixel, a whole card by 12.
 PNGS = {}
-SHADOW = 12
-
-
-def shape_png(w, h, fill, r, edge=None, shadow=False):
-    pad = SHADOW if shadow else 0
-    key = f"{IMGP}shape_{w}x{h}_{fill[1:]}_{r}_{(edge or 'none').lstrip('#')}_{int(shadow)}.png"
-    PNGS[key] = (w, h, fill, r, edge, shadow, pad)
-    return key, pad
+SHADOW = 8            # shadow below a card, px
 
 
 def rbox(x, y, w, h, fill, r, edge=None, shadow=False):
-    key, pad = shape_png(w, h, fill, r, edge, shadow)
-    return zone(x - pad, y - pad, w + 2 * pad, h + 2 * pad,
-                f"is-scaled='1' param='Image/{key}' type-v2='bitmap'><zone-style><format attr='margin' value='0' /></zone-style></zone>")
+    tag = f"{w}x{h}_{fill[1:]}_{r}_{(edge or 'none').lstrip('#')}_{int(shadow)}"
+    sh = SHADOW if shadow else 0
+    top, bot = f"{IMGP}shape_{tag}_top.png", f"{IMGP}shape_{tag}_bot.png"
+    PNGS[top] = (w, r, fill, r, edge, False, "top")
+    PNGS[bot] = (w, r + sh, fill, r, edge, shadow, "bot")
+    img = lambda zx, zy, zw, zh, key: zone(zx, zy, zw, zh, f"is-scaled='1' param='Image/{key}' type-v2='bitmap'><zone-style><format attr='margin' value='0' /></zone-style></zone>")
+    # the body sits under the bands and reaches 3 px into each: the bands' softened edge rows then fall on the
+    # same colour instead of the page (a hairline seam). Nothing is layered over an image: that distorts it.
+    o = 3
+    out = box(x, y + r - o, w, h - 2 * r + 2 * o, fill)
+    if edge:
+        out += box(x, y + r - o, 1, h - 2 * r + 2 * o, edge) + box(x + w - 1, y + r - o, 1, h - 2 * r + 2 * o, edge)
+    return out + img(x, y, w, r, top) + img(x, y + h - r, w, r + sh, bot)
+
+
+def rimg(x, y, w, h, fill, r):
+    """A small rounded shape as one image (segmented-control tracks): buttons sit on it, and its scaling drift is
+    under a pixel at this size. Layering a sheet over a band image breaks the sheet, so tracks stay whole."""
+    key = f"{IMGP}shape_{w}x{h}_{fill[1:]}_{r}_none_0_whole.png"
+    PNGS[key] = (w, h, fill, r, None, False, "whole")
+    return zone(x, y, w, h, f"is-scaled='1' param='Image/{key}' type-v2='bitmap'><zone-style><format attr='margin' value='0' /></zone-style></zone>")
 
 
 def write_pngs(folder):
     from PIL import Image, ImageDraw, ImageFilter
     hexrgb = lambda c, a=255: (int(c[1:3], 16), int(c[3:5], 16), int(c[5:7], 16), a)
     K2 = 2
-    for key, (w, h, fill, r, edge, shadow, pad) in PNGS.items():
-        W, H = (w + 2 * pad) * K2, (h + 2 * pad) * K2
-        im = Image.new("RGBA", (W, H), (0, 0, 0, 0))
+    for key, (w, bh, fill, r, edge, shadow, part) in PNGS.items():
+        if part == "whole":
+            im = Image.new("RGBA", (w * K2, bh * K2), (0, 0, 0, 0))
+            ImageDraw.Draw(im).rounded_rectangle([0, 0, w * K2 - 1, bh * K2 - 1], radius=r * K2, fill=hexrgb(fill))
+            im.save(os.path.join(folder, key))
+            continue
+        # draw a short card (2r tall) with its shadow, then keep the band this image is for
+        H = (2 * r + SHADOW) * K2
+        im = Image.new("RGBA", (w * K2, H), (0, 0, 0, 0))
         if shadow:
-            sh = Image.new("RGBA", (W, H), (0, 0, 0, 0))
-            ImageDraw.Draw(sh).rounded_rectangle([pad * K2, (pad + 3) * K2, (pad + w) * K2 - 1, (pad + h + 3) * K2 - 1],
-                                                 radius=r * K2, fill=(0, 0, 0, SHADOW_A))
-            im = Image.alpha_composite(im, sh.filter(ImageFilter.GaussianBlur(6 * K2)))
-        d = ImageDraw.Draw(im)
-        d.rounded_rectangle([pad * K2, pad * K2, (pad + w) * K2 - 1, (pad + h) * K2 - 1], radius=r * K2, fill=hexrgb(fill),
-                            outline=hexrgb(edge) if edge else None, width=K2 if edge else 0)
-        im.save(os.path.join(folder, key))
+            sh = Image.new("RGBA", (w * K2, H), (0, 0, 0, 0))
+            ImageDraw.Draw(sh).rounded_rectangle([2 * K2, 3 * K2, w * K2 - 1 - 2 * K2, (2 * r + 3) * K2 - 1], radius=r * K2, fill=(0, 0, 0, SHADOW_A))
+            im = Image.alpha_composite(im, sh.filter(ImageFilter.GaussianBlur(3 * K2)))
+        ImageDraw.Draw(im).rounded_rectangle([0, 0, w * K2 - 1, 2 * r * K2 - 1], radius=r * K2, fill=hexrgb(fill),
+                                             outline=hexrgb(edge) if edge else None, width=K2 if edge else 0)
+        band = im.crop((0, 0, w * K2, r * K2)) if part == "top" else im.crop((0, r * K2, w * K2, (r + bh) * K2))
+        band.save(os.path.join(folder, key))
 
 
 TEXT_IDS = []
@@ -1060,8 +1087,8 @@ def card(z, x, y, w, h, title=None, sub=None, live=False, title_w=None, lead=Non
     if title:
         lv = run_(", ", MUTED, 12, FONT) + pfield("Region pick", MUTED, 12, FONT) if live else ""
         ld = pfield(lead, INK, 12, FONT_B) if lead else ""
-        z.append(text(x + P, y + 16, title_w or (w - 2 * P), 22, ld + run_(title, INK, 12) + lv + (run_("   " + sub, MUTED, 9, FONT) if sub else ""), bg=CARD))
-        return x + P, y + 46, w - 2 * P, h - 46 - P
+        z.append(text(x + P, y + P, title_w or (w - 2 * P), TITLE_H, ld + run_(title, INK, 12) + lv + (run_("   " + sub, MUTED, 9, FONT) if sub else ""), bg=CARD))
+        return x + P, y + P + TITLE_H + 10, w - 2 * P, h - P - TITLE_H - 10 - P
     return x + P, y + P, w - 2 * P, h - 2 * P
 
 
@@ -1129,15 +1156,15 @@ def nav(active):
     """Full-height sidebar card: the GTD mark, the four story pages, then Notes and PDF, and the theme switch at the foot.
     Every item is a 60 px slot: a 26 px icon, 4 px gap, a 14 px label."""
     z = [rbox(RAIL_X, RAIL_Y, RAIL_W, RAIL_H, CARD, RADIUS, CARD_EDGE, shadow=True),
-         ctext(RAIL_X, RAIL_Y + 16, RAIL_W, 18, "GTD", INK, FONT_X, 12),
-         ctext(RAIL_X, RAIL_Y + 34, RAIL_W, 14, "2000 to 2020", MUTED, FONT, 7)]
+         ctext(RAIL_X, RAIL_Y + P, RAIL_W, 18, "GTD", INK, FONT_X, 12),
+         ctext(RAIL_X, RAIL_Y + P + 22, RAIL_W, 14, "2000 to 2020", MUTED, FONT, 7)]
     rule = lambda y: z.append(box(RAIL_X + 16, y, RAIL_W - 32, 1, RULE))
-    top = RAIL_Y + 76
+    top = RAIL_Y + 80
     items = [(p, top + i * 60) for i, p in enumerate(["Overview", "Where", "How", "Who"])]
-    items += [("Notes", top + 4 * 60 + 12), ("PDF", top + 5 * 60 + 12), ("Theme", RAIL_Y + RAIL_H - 72)]
-    rule(RAIL_Y + 62)
-    rule(top + 4 * 60 + 2)
-    rule(RAIL_Y + RAIL_H - 84)
+    items += [("Notes", top + 4 * 60 + 12), ("PDF", top + 5 * 60 + 12), ("Theme", RAIL_Y + RAIL_H - P - 44)]
+    rule(RAIL_Y + 66)                     # 14 px under the mark, 14 px over the first icon
+    rule(top + 4 * 60 - 2)
+    rule(RAIL_Y + RAIL_H - P - 44 - 14)
     ix = RAIL_X + (RAIL_W - 26) // 2
     for p, y in items:
         z.append(pdf_button(ix, y, 26, active) if p == "PDF" else theme_button(ix, y, 26, active) if p == "Theme"
@@ -1148,7 +1175,7 @@ def nav(active):
 
 
 def header(kicker, title, w=CW):
-    return [text(X0, Y_TITLE, w, 62, run_(kicker.upper(), ACCENT, 9, FONT_X) + NL + run_(title, INK, 24, FONT_X))]
+    return [text(X0, Y_TITLE, w, 56, run_(kicker.upper(), ACCENT, 9, FONT_X) + NL + run_(title, INK, 24, FONT_X))]
 
 
 def footer(note):
@@ -1166,8 +1193,12 @@ def outline(x, y, w, h, bg, border):
 
 
 def track(z, x, y, w, h):
-    """Background of a segmented control, 2px larger than the sheets on it."""
-    z.append(rbox(x - 2, y - 2, w + 4, h + 4, TRACK, 6))
+    """Background of a segmented control, drawn exactly on the grid; its buttons sit 2 px inside it (seg)."""
+    z.append(rimg(x, y, w, h, TRACK, 6))
+
+
+def seg(name, x, y, w, h):
+    return sheet_zone(name, x + 2, y + 2, w - 4, h - 4)
 
 
 def control_bar(z):
@@ -1176,38 +1207,38 @@ def control_bar(z):
     h, sh, sw = 56, 24, 124
     sy = Y_BAR + (h - sh) // 2
     z.append(rbox(X0, Y_BAR, CW, h, TB_BG, RADIUS, OUTL))
-    z.append(text(X0 + P, sy + 4, 56, 16, run_("REGION", ACCENT, 8, FONT_X), bg=TB_BG))
-    x = X0 + P + 64
+    z.append(text(X0 + P, sy + 4, 52, 16, run_("REGION", ACCENT, 8, FONT_X), bg=TB_BG))
+    x = X0 + P + 52 + 8
     track(z, x, sy, 5 * sw, sh)
-    z.append(sheet_zone("Region Reset", x, sy, sw, sh))
-    z.append(sheet_zone("Region Picker", x + sw, sy, 4 * sw, sh))
-    xd = x + 5 * sw + 22
-    z.append(box(xd, Y_BAR + 14, 1, h - 28, RULE))
-    z.append(text(xd + 20, sy + 4, 44, 16, run_("YEARS", ACCENT, 8, FONT_X), bg=TB_BG))
-    z.append(sheet_zone("Year Range", xd + 66, sy, 98, sh))
-    track(z, xd + 170, sy, 84, sh)
-    z.append(sheet_zone("Year Reset", xd + 170, sy, 84, sh))
-    bx = xd + 170 + 84 + 18
-    z.append(sheet_zone("Year Brush", bx, Y_BAR + 8, X1 - P - bx, h - 16))
+    z.append(sheet_zone("Region Reset", x + 2, sy + 2, sw - 2, sh - 4))
+    z.append(sheet_zone("Region Picker", x + sw, sy + 2, 4 * sw - 2, sh - 4))
+    xd = x + 5 * sw + 20
+    z.append(box(xd, sy, 1, sh, RULE))
+    z.append(text(xd + 21, sy + 4, 40, 16, run_("YEARS", ACCENT, 8, FONT_X), bg=TB_BG))
+    z.append(sheet_zone("Year Range", xd + 69, sy, 92, sh))
+    track(z, xd + 169, sy, 84, sh)
+    z.append(seg("Year Reset", xd + 169, sy, 84, sh))
+    bx = xd + 169 + 84 + 20
+    z.append(sheet_zone("Year Brush", bx, sy, X1 - P - bx, sh))
 
 
 def kpi_row(z, names, x, y, w, h=76, sparks=None, stack=False):
-    n = len(names)
-    tw = (w - (n - 1) * G) // n
-    for i, nm in enumerate(names):
-        cx = x + i * (tw + G)
+    """Total tiles: content 20 px from every edge. stack=True puts the spark under the number."""
+    for (cx, tw), nm in zip(cols(x, w, len(names)), names):
         card(z, cx, y, tw, h)
+        ix, iy, iw, ih = cx + P, y + P, tw - 2 * P, h - 2 * P
+        i = names.index(nm)
         if sparks and stack:
-            z.append(sheet_zone(nm, cx + P, y + 6, tw - 2 * P, 56))
-            z.append(sheet_zone(sparks[i][0], cx + P, y + 62, tw - 2 * P, h - 62 - 12))
+            z.append(sheet_zone(nm, ix, iy, iw, 52))
+            z.append(sheet_zone(sparks[i][0], ix, iy + 52 + GI, iw, ih - 52 - GI))
         elif sparks:
-            sw = (tw - 2 * P) * 45 // 100
-            z.append(sheet_zone(nm, cx + P, y + 8, tw - 2 * P - sw - 12, h - 16))
-            z.append(sheet_zone(sparks[i][0], cx + tw - P - sw, y + P, sw, h - 2 * P))
+            sw = iw * 45 // 100
+            z.append(sheet_zone(nm, ix, iy, iw - sw - 12, ih))
+            z.append(sheet_zone(sparks[i][0], ix + iw - sw, iy, sw, ih))
             if sparks[i][1]:
-                z.append(peek_button(cx + tw - P - sw, y + P, sw, h - 2 * P, sparks[i][1], sparks[i][2]))
+                z.append(peek_button(ix + iw - sw, iy, sw, ih, sparks[i][1], sparks[i][2]))
         else:
-            z.append(sheet_zone(nm, cx + P, y + 6, tw - 2 * P, h - 12))
+            z.append(sheet_zone(nm, ix, iy, iw, ih))
 
 
 dash_zones, dash_sheets = {}, {}
@@ -1228,22 +1259,22 @@ OV_PEEKS = [("Spark Deaths", "Where", "See where these deaths happened (Where pa
             ("Spark Wounded", "How", "See who was hit (How page)"),
             ("Spark Per Attack", "Who", "See deaths per attack by group (Who page)")]
 OV_SPARKS = [p_[0] for p_ in OV_PEEKS]
-KH = 88
+KH = 112
 kpi_row(z, ["KPI Deaths", "KPI Attacks", "KPI Wounded", "KPI Per Attack"], X0, Y_BAR, CW, h=KH, sparks=OV_PEEKS)
 HW = 800
 BY = Y_BAR + KH + G
-BH = 494
+BH = Y_END - (Y_BAR + KH + G) - G - 104     # chart cards fill down to the finding row (104 tall)
 ix, iy, iw, ih = card(z, X0, BY, HW, BH, " per year", "red = peak year", live=True, title_w=HW - 2 * P - 232, lead="Rank by")
-track(z, ix + iw - 216, BY + 14, 216, 24)
-z.append(sheet_zone("Rank By", ix + iw - 216, BY + 14, 216, 24))
-z.append(sheet_zone("Year Note", ix, iy - 2, iw, 22))
-z.append(sheet_zone("Deaths by Year", ix, iy + 28, iw, ih - 28))
+track(z, ix + iw - 216, BY + P, 216, TITLE_H)
+z.append(seg("Rank By", ix + iw - 216, BY + P, 216, TITLE_H))
+z.append(sheet_zone("Year Note", ix, iy, iw, 22))
+z.append(sheet_zone("Deaths by Year", ix, iy + 22 + GI, iw, ih - 22 - GI))
 RX = X0 + HW + G
 ix, iy, iw, ih = card(z, RX, BY, X1 - RX, BH, "Share of deaths", live=True, title_w=X1 - RX - 2 * P - 92)
-track(z, ix + iw - 84, BY + 14, 84, 24)
-z.append(sheet_zone("Overview Reset", ix + iw - 84, BY + 14, 84, 24))
-z.append(sheet_zone("Region Legend", ix, iy - 4, iw, 24))
-z.append(sheet_zone("Regional Share", ix, iy + 22, iw, ih - 22 - 46))
+track(z, ix + iw - 84, BY + P, 84, TITLE_H)
+z.append(seg("Overview Reset", ix + iw - 84, BY + P, 84, TITLE_H))
+z.append(sheet_zone("Region Legend", ix, iy, iw, 24))
+z.append(sheet_zone("Regional Share", ix, iy + 24 + GI, iw, ih - 24 - GI - GI - 34))
 z.append(text(ix, iy + ih - 34, iw, 34,
               run_("Middle East and North Africa", PALE, 10) + run_(" fell from 56% of deaths in 2016 to 12% in 2020.", MUTED, 10, FONT), bg=CARD))
 cards = [
@@ -1251,17 +1282,16 @@ cards = [
     ("How", "43%", "of deaths came from bombings; hijackings kill 4x more per attack.", "Compare attack types"),
     ("Who", "1 in 4", "deaths has no known perpetrator; four named groups caused 40%.", "See the groups"),
 ]
-CWD = (CW - 2 * G) // 3
 FY = BY + BH + G
-for i, (pg, big, body, cta) in enumerate(cards):
-    x = X0 + i * (CWD + G)
+for (x, CWD), (pg, big, body, cta) in zip(cols(X0, CW, 3), cards):
     ix, iy, iw, ih = card(z, x, FY, CWD, Y_END - FY)
     # one compact row: kicker and link on top, the number beside its sentence; the whole card opens the page
-    z.append(text(ix, iy - 2, iw // 2, 16, run_(pg.upper(), ACCENT, 9, FONT_X), bg=CARD))
-    z.append(text(ix + iw // 2, iy - 2, iw - iw // 2, 16, run_(cta + "  \u2192", ACCENT, 9, FONT_B, align=2), bg=CARD))
-    z.append(text(ix, iy + 18, 112, 40, run_(big, INK, 26, FONT_X), bg=CARD))
-    z.append(text(ix + 120, iy + 20, iw - 120, 40, run_(body, MUTED, 10, FONT), bg=CARD))
-    z.append(peek_button(x, FY, CWD, Y_END - FY, pg, f"{cta}: the {pg} page"))
+    z.append(text(ix, iy, iw // 2 - 4, 16, run_(pg.upper(), ACCENT, 9, FONT_X), bg=CARD))
+    z.append(text(ix + iw // 2 + 4, iy, iw - iw // 2 - 4, 16, run_(cta + "  \u2192", ACCENT, 9, FONT_B, align=2), bg=CARD))
+    z.append(text(ix, iy + 20, 112, ih - 20, run_(big, INK, 26, FONT_X), bg=CARD))
+    z.append(text(ix + 120, iy + 24, iw - 120, ih - 24, run_(body, MUTED, 10, FONT), bg=CARD))
+    # the click area covers the card body between its rounded bands; its edges stay clear of the text boxes
+    z.append(peek_button(x + 1, FY + RADIUS, CWD - 2, Y_END - FY - 2 * RADIUS, pg, f"{cta}: the {pg} page"))
 z += footer(SRC_NOTE)
 dash_zones["Overview"] = z
 dash_sheets["Overview"] = ["KPI Deaths", "KPI Attacks", "KPI Wounded", "KPI Per Attack", "Year Note", "Deaths by Year",
@@ -1278,18 +1308,18 @@ z.append(sheet_zone("Deaths by Country", ix, iy, iw, ih))
 RX = X0 + MW + G
 RW = X1 - RX
 WHERE_SPARKS = [("Spark Where Deaths", None, ""), ("Spark Where Attacks", None, ""), ("Spark Where Countries", None, "")]
-kpi_row(z, ["KPI Where Deaths", "KPI Where Attacks", "KPI Where Countries"], RX, Y_BODY, RW, h=104, sparks=WHERE_SPARKS, stack=True)
-TY = Y_BODY + 104 + G
+kpi_row(z, ["KPI Where Deaths", "KPI Where Attacks", "KPI Where Countries"], RX, Y_BODY, RW, h=120, sparks=WHERE_SPARKS, stack=True)
+TY = Y_BODY + 120 + G
 RBW, SCW = 186, 136   # Rank by (3 x 62) and Total / Per million (2 x 68) tracks share the title row
 ix, iy, iw, ih = card(z, RX, TY, RW, 300, "Top 10", title_w=iw_ - RBW - SCW - 16 if (iw_ := RW - 2 * P) else None)
-track(z, ix + iw - RBW, TY + 14, RBW, 24)
-z.append(sheet_zone("Rank By", ix + iw - RBW, TY + 14, RBW, 24))
-track(z, ix + iw - RBW - 8 - SCW, TY + 14, SCW, 24)
-z.append(sheet_zone("Scale By", ix + iw - RBW - 8 - SCW, TY + 14, SCW, 24))
+track(z, ix + iw - RBW, TY + P, RBW, TITLE_H)
+z.append(seg("Rank By", ix + iw - RBW, TY + P, RBW, TITLE_H))
+track(z, ix + iw - RBW - 8 - SCW, TY + P, SCW, TITLE_H)
+z.append(seg("Scale By", ix + iw - RBW - 8 - SCW, TY + P, SCW, TITLE_H))
 z.append(sheet_zone("Top Countries", ix, iy, iw, ih))
 SY = TY + 300 + G
 ix, iy, iw, ih = card(z, RX, SY, RW, Y_END - SY, "Middle East deaths fell 87% from 2016 to 2020")
-z.append(sheet_zone("Region Slope", ix, iy - 4, iw, ih + 4))
+z.append(sheet_zone("Region Slope", ix, iy, iw, ih))
 z += footer(SRC_NOTE_WHERE)
 dash_zones["Where"] = z
 dash_sheets["Where"] = ["Where Headline", "Region Picker", "Year Brush", "Year Range", "Region Reset", "Year Reset", "Deaths by Country", "KPI Where Deaths", "KPI Where Attacks",
@@ -1301,20 +1331,20 @@ z += header("How", "Bombings drive 43% of deaths; hijackings are nearly 4x deadl
 z.append(sheet_zone("How Headline", X0, Y_DEK, CW, 22))
 control_bar(z)
 LW = 740
-SH = 384
+SH = 372
 ix, iy, iw, ih = card(z, X0, Y_BODY, LW, SH, "How often vs how deadly", "size = deaths, red = bombings", live=True)
 z.append(sheet_zone("Attack Lethality", ix, iy, iw, ih))
 KY = Y_BODY + SH + G
 HOW_SPARKS = [("Spark How Deaths", None, ""), ("Spark How Attacks", None, ""), ("Spark How Per Attack", None, "")]
-kpi_row(z, ["KPI How Deaths", "KPI How Attacks", "KPI How Per Attack"], X0, KY, LW, h=104, sparks=HOW_SPARKS, stack=True)
-WY = KY + 104 + G
+kpi_row(z, ["KPI How Deaths", "KPI How Attacks", "KPI How Per Attack"], X0, KY, LW, h=120, sparks=HOW_SPARKS, stack=True)
+WY = KY + 120 + G
 ix, iy, iw, ih = card(z, X0, WY, LW, Y_END - WY, "Deaths by weapon", "share of deaths")
 z.append(sheet_zone("Weapon Mix", ix, iy, iw, ih))
 RX = X0 + LW + G
 ix, iy, iw, ih = card(z, RX, Y_BODY, X1 - RX, Y_END - Y_BODY, "Who was hit", "share of deaths by target")
-z.append(text(ix, iy - 4, iw, 34, run_("bar = share of deaths   ", ACCENT, 9, FONT) + run_("| ", INK, 9) + run_("= share of attacks", MUTED, 9, FONT) + NL
+z.append(text(ix, iy, iw, 34, run_("bar = share of deaths   ", ACCENT, 9, FONT) + run_("| ", INK, 9) + run_("= share of attacks", MUTED, 9, FONT) + NL
               + run_("bar past the tick = deadlier than its share of attacks", MUTED, 9, FONT), bg=CARD))
-z.append(sheet_zone("Targets", ix, iy + 34, iw, ih - 34 - 48))
+z.append(sheet_zone("Targets", ix, iy + 34 + GI, iw, ih - 34 - GI - GI - 40))
 z.append(text(ix, iy + ih - 40, iw, 40, run_("All regions, 2000 to 2020: the military drew 18% of attacks but 26% of deaths, the widest gap of any target.", MUTED, 9, FONT), bg=CARD))
 z += footer(SRC_NOTE)
 dash_zones["How"] = z
@@ -1326,12 +1356,13 @@ z = nav("Who")
 z += header("Who", "Four groups behind 40% of deaths, each peaking in a different year")
 z.append(sheet_zone("Who Headline", X0, Y_DEK, CW, 22))
 control_bar(z)
-ix, iy, iw, ih = card(z, X0, Y_BODY, CW, 56)
-z.append(sheet_zone("Group Profile", ix, iy - 8, iw - 320, ih + 16))
-z.append(text(ix + iw - 300, iy, 90, 16, run_("Deaths per year", MUTED, 8, FONT), bg=CARD))
-z.append(sheet_zone("Profile Trend", ix + iw - 200, iy - 6, 200, ih + 12))
-HY = Y_BODY + 56 + G
-HH = 300
+PH = 64
+ix, iy, iw, ih = card(z, X0, Y_BODY, CW, PH)
+z.append(sheet_zone("Group Profile", ix, iy, iw - 320, ih))
+z.append(text(ix + iw - 300, iy + 4, 90, 16, run_("Deaths per year", MUTED, 8, FONT), bg=CARD))
+z.append(sheet_zone("Profile Trend", ix + iw - 200, iy, 200, ih))
+HY = Y_BODY + PH + G
+HH = 292
 ix, iy, iw, ih = card(z, X0, HY, CW, HH, "Deaths per year, eight deadliest named groups",
                       f"brighter = more deaths, {UP} = each group's deadliest year")
 z.append(sheet_zone("Group Heatmap", ix, iy, iw, ih))
@@ -1339,9 +1370,9 @@ BY2 = HY + HH + G
 HW2 = (CW - G) // 2
 ix, iy, iw, ih = card(z, X0, BY2, HW2, Y_END - BY2, "No known perpetrator", "share of deaths by year")
 half = (iw - G) // 2
-z.append(sheet_zone("KPI Unattributed Deaths", ix, iy - 6, half, 34))
-z.append(sheet_zone("KPI Unattributed Attacks", ix + half + G, iy - 6, half, 34))
-z.append(sheet_zone("Unattributed Trend", ix, iy + 34, iw, ih - 34))
+z.append(sheet_zone("KPI Unattributed Deaths", ix, iy, half, 34))
+z.append(sheet_zone("KPI Unattributed Attacks", ix + half + G, iy, half, 34))
+z.append(sheet_zone("Unattributed Trend", ix, iy + 34 + GI, iw, ih - 34 - GI))
 ix, iy, iw, ih = card(z, X0 + HW2 + G, BY2, HW2, Y_END - BY2, "Deaths per attack", "same eight groups; red = four deadliest overall")
 z.append(sheet_zone("Group Lethality", ix, iy, iw, ih))
 z += footer(SRC_NOTE)
@@ -1359,15 +1390,14 @@ def para(head, lines, size=10):
 
 
 z = nav("Notes")
-C3 = (CW - 2 * G) // 3
+NC = cols(X0, CW, 3)
+C3 = NC[0][1]
 z += header("Notes", "About this dashboard", CW - C3 - G)
 z.append(text(X0, Y_DEK, CW - C3 - G, 22, run_("What it covers, where the data comes from, how each number was made, and what it cannot tell you.", MUTED, 11, FONT)))
-C3 = (CW - 2 * G) // 3
 # version card in the header's empty right side
-ix, iy, iw, ih = card(z, X0 + 2 * (C3 + G), M, C3, Y_BAR - G - M)
-z.append(text(ix, iy + 2, iw, 46, run_("VERSION 16, DECEMBER 2026", ACCENT, 8, FONT_X) + NL
-              + run_("Individual project by Welch Allyn Vocal", INK, 10, FONT_B) + NL
-              + run_("github.com/wafvocal/gtd-terrorism-dashboard", MUTED, 9, FONT), bg=CARD))
+ix, iy, iw, ih = card(z, NC[2][0], M, NC[2][1], Y_BAR - G - M)
+z.append(text(ix, iy, iw, ih, run_("VERSION 16, DECEMBER 2026  \u00b7  INDIVIDUAL PROJECT", ACCENT, 8, FONT_X) + NL
+              + run_("Welch Allyn Vocal", INK, 9, FONT_B) + run_("   github.com/wafvocal/gtd-terrorism-dashboard", MUTED, 8, FONT), bg=CARD))
 R1H = 196
 rows = [
     ("About", ["Who dies in terrorist attacks, where and how, from 2000 to 2020, using 139,872 events from the Global Terrorism Database.",
@@ -1380,7 +1410,7 @@ rows = [
                     "Small charts open the page with the full chart."]),
 ]
 for i, (h_, ls) in enumerate(rows):
-    ix, iy, iw, ih = card(z, X0 + i * (C3 + G), Y_BAR, C3, R1H)
+    ix, iy, iw, ih = card(z, NC[i][0], Y_BAR, NC[i][1], R1H)
     z.append(text(ix, iy, iw, ih, para(h_, ls), bg=CARD))
 R2 = Y_BAR + R1H + G
 R2H = 268
@@ -1397,14 +1427,14 @@ dict_rows = [("Field", "Type", "Distinct values", "Example", "Used for"),
              ("Deaths", "number", "4.6% missing", "0 to 1,700 per event", "Every death total"),
              ("Wounded", "number", "8.3% missing", "0 to 10,878 per event", "Wounded total")]
 colx = [0, 150, 260, 370, 560]
-colw_ = [150, 110, 110, 190, iw - 560]
+colw_ = [colx[c + 1] - colx[c] - GI for c in range(4)] + [iw - 560]
 for c in range(5):
     runs_ = ""
     for r, row in enumerate(dict_rows):
         head_ = r == 0
         runs_ += (NL if r else "") + run_(escape(row[c]), INK if head_ else (PALE if c == 0 else MUTED), 10, FONT_B if head_ or c == 0 else FONT)
     z.append(text(ix + colx[c], iy, colw_[c], ih, runs_, bg=CARD))
-ix, iy, iw, ih = card(z, X0 + DW + G, R2, C3, R2H, "Data at a glance")
+ix, iy, iw, ih = card(z, NC[2][0], R2, NC[2][1], R2H, "Data at a glance")
 glance = [("139,872", "events per year", "Glance Events", "Overview", "See the yearly totals (Overview page)"),
           ("339,137", "deaths by region", "Glance Regions", "Overview", "See the regional share (Overview page)"),
           ("171", "countries", "Glance Map", "Where", "See the map (Where page)"),
@@ -1413,8 +1443,8 @@ GW, GH = (iw - 16) // 2, (ih - 16) // 2
 for j, (n_, l_, sh_, pg_, tip_) in enumerate(glance):
     gx, gy = ix + (j % 2) * (GW + 16), iy + (j // 2) * (GH + 16)
     z.append(text(gx, gy, GW, 22, run_(n_, INK, 13, FONT_X) + run_("  " + l_, MUTED, 8, FONT), bg=CARD))
-    z.append(sheet_zone(sh_, gx, gy + 26, GW, GH - 26))
-    z.append(peek_button(gx, gy + 26, GW, GH - 26, pg_, tip_))
+    z.append(sheet_zone(sh_, gx, gy + 22 + GI, GW, GH - 22 - GI))
+    z.append(peek_button(gx, gy + 22 + GI, GW, GH - 22 - GI, pg_, tip_))
 R3 = R2 + R2H + G
 for i, (h_, ls) in enumerate([
         ("Method", ["Events before 2000 are left out. Missing death and wounded counts are counted as 0, so totals are lower bounds. Filling them from similar attacks adds 2% to 9%; the 2014 peak holds.",
@@ -1423,13 +1453,12 @@ for i, (h_, ls) in enumerate([
         ("Caveats", ["17.2% of events are coded as doubtful terrorism and stay in. Deaths include perpetrators.",
                      "Unknown perpetrator means the GTD could not attribute the attack. Counts follow news coverage, which varies by country and year.",
                      "49.1% of events record no deaths, so deaths per attack averages over many attacks that killed no one."])]):
-    ix, iy, iw, ih = card(z, X0 + i * (C3 + G), R3, C3, Y_END - R3)
+    ix, iy, iw, ih = card(z, NC[i][0], R3, NC[i][1], Y_END - R3)
     z.append(text(ix, iy, iw, ih, para(h_, ls, 9), bg=CARD))
-ix, iy, iw, ih = card(z, X0 + 2 * (C3 + G), R3, C3, Y_END - R3, "How complete is the data?", "% of events coded unknown")
-z.append(text(ix, iy - 4, iw, 16, run_("\u2501 ", CMP1, 9) + run_("perpetrator      ", MUTED, 8, FONT) + run_("\u2501 ", CMP2, 9) + run_("weapon      ", MUTED, 8, FONT)
+ix, iy, iw, ih = card(z, NC[2][0], R3, NC[2][1], Y_END - R3, "How complete is the data?", "% of events coded unknown")
+z.append(text(ix, iy, iw, 16, run_("\u2501 ", CMP1, 9) + run_("perpetrator      ", MUTED, 8, FONT) + run_("\u2501 ", CMP2, 9) + run_("weapon      ", MUTED, 8, FONT)
               + run_("\u2501 ", HIGH, 9) + run_("attack type", MUTED, 8, FONT), bg=CARD))
-iy, ih = iy + 16, ih - 16
-z.append(sheet_zone("Data Completeness", ix, iy, iw, ih))
+z.append(sheet_zone("Data Completeness", ix, iy + 16 + GI, iw, ih - 16 - GI))
 z += footer("Data: National Consortium for the Study of Terrorism and Responses to Terrorism (START), Global Terrorism Database, June 2022 release.")
 dash_zones["Notes"] = z
 dash_sheets["Notes"] = ["Glance Events", "Glance Regions", "Glance Map", "Glance Top Groups", "Data Completeness"]
