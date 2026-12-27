@@ -21,7 +21,9 @@ This notebook prepares the data behind the Tableau dashboard and checks every fi
 3. Clean: keep events from 2000 on, count missing deaths and wounded as 0, export for Tableau.
 4. Explore the patterns each dashboard page shows.
 5. Fit the trend lines the dashboard draws, before and after each peak.
-6. Assert every number used in a title, card, callout or note.
+6. Test how much the missing death counts could change the totals.
+7. Compare countries per person, using World Bank population.
+8. Assert every number used in a title, card, callout or note.
 
 The raw file is not in this repository because the GTD terms of use do not allow redistribution. Request it from START (see `data/README.md`) and put it in `data/`, or point `GTD_XLSX` at it."""),
     code("""import os
@@ -128,7 +130,52 @@ fits = pd.DataFrame({
 }).T
 fits.round({"slope_per_year": 2, "ci_low": 2, "ci_high": 2, "r2": 2, "p": 4})"""),
     md("""The fits on each side of a peak are significant at the 5% level and explain 57% to 86% of the yearly variation. The single lines through a peak explain almost nothing (R² 0.02 and 0.15), which is why the fits are split. The dashboard does not draw these lines: they added clutter without changing what the charts already show, so they stay here as analysis."""),
-    md("""## 6. Every figure the dashboard quotes
+    md("""## 6. Sensitivity: missing death counts
+
+Death counts are missing for 4.6% of events, and the dashboard counts them as 0, which makes its totals lower bounds. This section fills the gaps with the median or the mean deaths of similar events (same attack type, then also region, then also country and year) to see how far the totals and the main findings could move."""),
+    code("""base = scope.nkill.fillna(0)
+rows = []
+for label, keys in [("attack type", ["attacktype1_txt"]), ("attack type and region", ["attacktype1_txt", "region_txt"]),
+                    ("attack type, country and year", ["attacktype1_txt", "country_txt", "iyear"])]:
+    for stat in ("median", "mean"):
+        filled = scope.nkill.fillna(scope.groupby(keys).nkill.transform(stat)).fillna(getattr(scope.nkill, stat)())
+        rows.append({"filled with": f"{stat} by {label}", "total deaths": int(round(filled.sum())),
+                     "change vs zero": f"{(filled.sum() / base.sum() - 1) * 100:+.1f}%"})
+sens = pd.DataFrame(rows)
+sens"""),
+    code("""hi = scope.nkill.fillna(scope.groupby(["attacktype1_txt", "region_txt"]).nkill.transform("mean"))
+hi_year = hi.groupby(scope.iyear).sum()
+y2020 = scope.iyear == 2020
+hi_share = hi[y2020 & scope.region_txt.isin(["South Asia", "Sub-Saharan Africa"])].sum() / hi[y2020].sum() * 100
+missing_by_year = scope.nkill.isna().groupby(scope.iyear).mean().mul(100).round(1)
+print(f"peak year with the mean fill by attack type and region: {hi_year.idxmax()}")
+print(f"South Asia + Sub-Saharan Africa share of 2020 deaths with that fill: {hi_share:.1f}%")
+print("share of events with no death count, by year (%):")
+print(missing_by_year.to_dict())"""),
+    md("""Filling the gaps raises total deaths by 1.8% to 9.2%, depending on the method. The 2014 peak and the shift to South Asia and Sub-Saharan Africa hold under every fill. Missing counts are rarer before 2012 (at most 3.1% of events a year) than after 2014 (5.6% to 8.0%), so counting them as 0 makes the decline after the peak look slightly steeper than it was."""),
+    md("""## 7. Deaths per person
+
+Large countries rank high on raw counts partly because of their size, so this section divides each country's deaths by its population (World Bank, `reference/worldbank_population_2000_2020.csv`) to give deaths per million people per year, 2000 to 2020. GTD names are matched to World Bank ISO codes. Five GTD entries (International, Serbia-Montenegro, Taiwan, Western Sahara, Yugoslavia) lack a World Bank code and hold 19 deaths between them, and the comparison keeps countries of at least 1 million people, where a handful of deaths cannot swing the rate."""),
+    code("""pop = pd.read_csv(Path(os.environ.get("POP_CSV", "../reference/worldbank_population_2000_2020.csv")))
+ISO = dict(zip(pop.wb_name, pop.iso3))
+ISO.update({"Bahamas": "BHS", "Bosnia-Herzegovina": "BIH", "Czech Republic": "CZE", "Democratic Republic of the Congo": "COD",
+            "East Timor": "TLS", "Egypt": "EGY", "Gambia": "GMB", "Hong Kong": "HKG", "Iran": "IRN", "Ivory Coast": "CIV",
+            "Kyrgyzstan": "KGZ", "Laos": "LAO", "Macedonia": "MKD", "Republic of the Congo": "COG", "Russia": "RUS",
+            "Somalia": "SOM", "South Korea": "KOR", "Swaziland": "SWZ", "Syria": "SYR", "Turkey": "TUR", "Venezuela": "VEN",
+            "Vietnam": "VNM", "West Bank and Gaza Strip": "PSE", "Yemen": "YEM"})
+clean["iso3"] = clean.country_txt.map(ISO)
+unmatched = clean[clean.iso3.isna()]
+print(f"unmatched: {sorted(unmatched.country_txt.unique())}, {int(unmatched.nkill.sum())} deaths")
+person_years = pop.groupby("iso3").population.sum()
+avg_pop = pop.groupby("iso3").population.mean()
+by_c = clean.dropna(subset=["iso3"]).groupby("iso3").agg(country=("country_txt", "first"), deaths=("nkill", "sum"))
+by_c["per_million_per_year"] = by_c.deaths / person_years.reindex(by_c.index) * 1e6
+by_c = by_c[avg_pop.reindex(by_c.index) >= 1e6].dropna()
+by_c["rank_by_deaths"] = by_c.deaths.rank(ascending=False, method="min").astype(int)
+by_c["rank_per_person"] = by_c.per_million_per_year.rank(ascending=False, method="min").astype(int)
+by_c.sort_values("per_million_per_year", ascending=False).head(12).round(1)"""),
+    md("""Per person, Iraq and Afghanistan still lead, at about 119 and 110 deaths per million people a year. Somalia moves from 6th to 3rd, the Central African Republic from 24th to 5th and Libya from 20th to 7th. Nigeria falls from 3rd to 11th, and Pakistan and India, 4th and 8th on counts, drop out of the top twelve. The dashboard ranks by counts, so its ranking measures where most deaths happened and this table measures risk per person."""),
+    md("""## 8. Every figure the dashboard quotes
 
 Each line below asserts one number used in a title, callout, card, headline or note. If the data or the cleaning changes, the cell fails and the text on the dashboard has to be updated."""),
     code("""d = year.deaths
@@ -197,6 +244,17 @@ checks.update({
     "deaths trend after the 2014 peak, per year": (round(fits.loc["deaths, after the 2014 peak", "slope_per_year"]), -3_680),
     "unattributed trend to 2006, points per year": (round(fits.loc["unattributed share, to the 2006 peak (points)", "slope_per_year"], 1), 7.2),
     "unattributed trend after 2006, points per year": (round(fits.loc["unattributed share, after 2006 (points)", "slope_per_year"], 1), -3.8),
+})
+
+pct = lambda x: round(float(x.strip("%+")), 1)
+checks.update({
+    "missing-deaths fill, smallest change, %": (min(pct(v) for v in sens["change vs zero"]), 1.8),
+    "missing-deaths fill, largest change, %": (max(pct(v) for v in sens["change vs zero"]), 9.2),
+    "peak year holds under the mean fill": (int(hi_year.idxmax()), 2014),
+    "unmatched deaths in the per-capita join": (int(unmatched.nkill.sum()), 19),
+    "per-capita top three": (list(by_c.sort_values("per_million_per_year", ascending=False).country.head(3)), ["Iraq", "Afghanistan", "Somalia"]),
+    "Iraq deaths per million a year": (round(by_c.loc["IRQ", "per_million_per_year"]), 119),
+    "Central African Republic rank, counts / per person": ((int(by_c.loc["CAF", "rank_by_deaths"]), int(by_c.loc["CAF", "rank_per_person"])), (24, 5)),
 })
 
 failed = {k: v for k, v in checks.items() if v[0] != v[1]}

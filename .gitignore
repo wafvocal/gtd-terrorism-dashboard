@@ -1,6 +1,7 @@
 # GTD data may not be redistributed: keep every file that holds GTD rows out of git
 *.xlsx
 *.csv
+!reference/*.csv
 *.hyper
 *.twbx
 *.twbr
